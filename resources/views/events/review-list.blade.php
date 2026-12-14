@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', $admin ? 'Event approvals' : 'Proposals to review')
 @section('content')
-    <x-page-head :title="$admin ? 'Event approvals' : 'Proposals to review'" :sub="$admin ? 'Usually the club advisor decides. You can decide when the advisor is away.' : 'Proposals from the clubs you advise.'" />
+    <x-page-head :title="$admin ? 'Event approvals' : 'Proposals to review'" :sub="$admin ? 'Usually the club advisor decides. You can decide when the advisor is away.' : 'Proposals from the clubs you advise.'">
+        <x-slot:actions><x-cal-link :show="['club', 'event']" /></x-slot:actions>
+    </x-page-head>
     <x-panel>
         <div style="overflow-x: auto"><table class="tbl" style="min-width: 720px">
             <thead><tr><th>Event</th><th>Club</th><th>Date</th><th>Advisor</th><th>Waiting</th><th><span class="sr-only">Actions</span></th></tr></thead>

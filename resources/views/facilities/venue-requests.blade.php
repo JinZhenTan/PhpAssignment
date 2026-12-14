@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Venue requests')
 @section('content')
-    <x-page-head title="Venue requests" sub="Club bookings wait here until you decide. Event details come from the events service." />
+    <x-page-head title="Venue requests" sub="Club bookings wait here until you decide. Event details come from the events service.">
+        <x-slot:actions><x-cal-link :show="['booking']" view="week" /></x-slot:actions>
+    </x-page-head>
     @error('booking')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">
         <a href="{{ route('venue-requests.index') }}" @if ($tab === 'pending') aria-current="page" @endif>Pending <x-badge>{{ $pendingCount }}</x-badge></a>

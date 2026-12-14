@@ -1,6 +1,6 @@
 # Campus Hub manual test checklist
 
-Open http://localhost/PhpAssignment/public/ and sign in with the accounts below.
+Open http://localhost/CampusHub/public/ and sign in with the accounts below.
 Every demo account uses the password in `database/seeders/DatabaseSeeder.php`.
 Student emails end in `@student.tarc.edu.my`; staff emails end in `@tarc.edu.my`.
 
@@ -112,7 +112,7 @@ Tick each box when the result matches.
 
 Send the header `X-API-KEY` with the value of `API_KEY` from `.env`.
 Add `requestID` and `timeStamp` to every request.
-Base URL: `http://localhost/PhpAssignment/public/api/v1`
+Base URL: `http://localhost/CampusHub/public/api/v1`
 
 - [ ] `GET users/{id}` and `GET users/{id}/restrictions?type=booking_ban`
 - [ ] `POST restrictions`
@@ -131,3 +131,18 @@ Base URL: `http://localhost/PhpAssignment/public/api/v1`
 ## Per-role menus
 
 - [ ] Sign in once with each role and check that the menu shows only that role's pages, and that each dashboard's figures match the pages they link to.
+
+## Calendar (every role)
+
+- [ ] As aiman.rahman, open Calendar. Expect your bookings, registered events, other campus events and equipment due back, each in its own colour.
+- [ ] Untick Campus events. Expect only your own items to stay.
+- [ ] Switch to Week, then Next 30 days. Expect the same items as a week grid and as a day-by-day list.
+- [ ] Pick a facility in the drop-down. Expect its busy times, with other students' bookings shown only as "Booked".
+- [ ] On a facility's booking page, press "When is it free?". Expect that facility's week.
+- [ ] Press Export .ics and open the file in Outlook or Google Calendar. Expect your next 60 days.
+- [ ] As wong.jiahui, open Calendar. Expect "Booking ban ends" on the last day of the ban.
+- [ ] As tan.meiling, expect Badminton Club proposals that are draft, pending or rejected under Club proposals.
+- [ ] As lee.chonghao, expect pending proposals from Badminton and Ping Pong Club. Click one to open the review.
+- [ ] As siti.nurhaliza, expect every facility booking, equipment due back and open fault reports.
+- [ ] As rachel.ooi, expect pending proposals from every club and ban end dates as well.
+- [ ] On every dashboard, expect a "Your next 7 days" strip that links into the calendar.

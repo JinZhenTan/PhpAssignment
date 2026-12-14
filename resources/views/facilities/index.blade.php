@@ -2,7 +2,7 @@
 @section('title', 'Facilities')
 @section('content')
     <x-page-head title="Facilities" sub="Every bookable space on campus. New facilities appear on the campus map straight away.">
-        <x-slot:actions><a class="btn btn-primary" href="{{ route('facilities.create') }}"><x-icon name="plus" />Add facility</a></x-slot:actions>
+        <x-slot:actions><x-cal-link :show="['booking']" view="week" label="Bookings calendar" /><a class="btn btn-primary" href="{{ route('facilities.create') }}"><x-icon name="plus" />Add facility</a></x-slot:actions>
     </x-page-head>
     <x-panel>
         <x-slot:toolbar>

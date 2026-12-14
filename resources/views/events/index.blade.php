@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Events')
 @section('content')
-    <x-page-head title="Events" sub="Approved club events with a confirmed venue." />
+    <x-page-head title="Events" sub="Approved club events with a confirmed venue.">
+        <x-slot:actions><x-cal-link :show="['ticket', 'event']" /></x-slot:actions>
+    </x-page-head>
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">
         <a href="{{ route('events.index') }}" @if ($tab === 'open') aria-current="page" @endif>Open for registration</a>
         <a href="{{ route('events.index', ['tab' => 'registered']) }}" @if ($tab === 'registered') aria-current="page" @endif>Registered <x-badge>{{ $registeredCount }}</x-badge></a>

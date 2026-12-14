@@ -22,6 +22,9 @@ class NavMenu
                 : array_merge(self::facilityStaff(), $user->isAdvisor() ? self::advisor($user) : []),
             default   => [],
         };
+        if ($items) {
+            array_splice($items, 1, 0, [['Calendar', 'cal', 'calendar']]);
+        }
 
         return array_map(function ($item) {
             if (isset($item['group'])) {
@@ -45,7 +48,7 @@ class NavMenu
             ['Overview', 'home', 'home'],
             ['group' => 'Facilities'],
             ['Campus map', 'map', 'facilities.map'],
-            ['My bookings', 'cal', 'bookings.mine'],
+            ['My bookings', 'clock', 'bookings.mine'],
             ['Report a fault', 'alert', 'faults.create'],
             ['group' => 'Clubs and events'],
             ['Events', 'event', 'events.index'],
@@ -53,7 +56,7 @@ class NavMenu
             ['Merit record', 'award', 'merit.mine'],
             ['group' => 'Equipment'],
             ['Borrow equipment', 'box', 'loans.create'],
-            ['My loans', 'clock', 'loans.mine'],
+            ['My loans', 'refresh', 'loans.mine'],
         ];
 
         if ($membership = $user->committeeMembership()) {

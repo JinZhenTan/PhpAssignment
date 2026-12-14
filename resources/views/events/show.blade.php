@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', $event->title)
 @section('content')
-    <x-page-head :title="$event->title" :crumbs="['Events' => route('events.index'), $event->title => '#']" :sub="'Organised by '.$event->club->name" />
+    <x-page-head :title="$event->title" :crumbs="['Events' => route('events.index'), $event->title => '#']" :sub="'Organised by '.$event->club->name">
+        <x-slot:actions><x-cal-link :date="$event->start_datetime->toDateString()" label="See that day" /></x-slot:actions>
+    </x-page-head>
     @error('event')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <div class="row">
         <x-panel title="About this event" :pad="true">

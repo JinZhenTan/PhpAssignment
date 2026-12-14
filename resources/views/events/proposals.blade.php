@@ -2,7 +2,7 @@
 @section('title', 'Event proposals')
 @section('content')
     <x-page-head title="Event proposals" :crumbs="[$club->name => route('committee.members'), 'Event proposals' => '#']" sub="Submitting a proposal also requests the venue. Students can register once both are approved.">
-        <x-slot:actions>@if ($canPropose)<a class="btn btn-primary" href="{{ route('proposals.create') }}"><x-icon name="plus" />New proposal</a>@endif</x-slot:actions>
+        <x-slot:actions><x-cal-link :show="['club', 'event']" />@if ($canPropose)<a class="btn btn-primary" href="{{ route('proposals.create') }}"><x-icon name="plus" />New proposal</a>@endif</x-slot:actions>
     </x-page-head>
     @unless ($canPropose)<x-note>Only the president or secretary proposes events. You can see your club's proposals here.</x-note>@endunless
     <x-panel>

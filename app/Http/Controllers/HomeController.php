@@ -18,6 +18,7 @@ use App\Models\Restriction;
 use App\Services\BookingService;
 use App\Services\EventService;
 use App\Services\LoanService;
+use App\Support\CalendarFeed;
 use App\Support\ServiceClient;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,7 +31,8 @@ class HomeController extends Controller
         $bookings->sweepNoShows();
         $events->completeFinished();
         $loans->sweepOverdue();
-        $data = ['user' => $user, 'committee' => $user->committeeMembership()];
+        $data = ['user' => $user, 'committee' => $user->committeeMembership(),
+            'week' => CalendarFeed::for($user)->between(today(), today()->addDays(6))->groupBy(fn ($e) => $e['start']->toDateString())];
 
         if ($user->role === 'student') {
             $merit = ServiceClient::get("students/{$user->id}/merit");

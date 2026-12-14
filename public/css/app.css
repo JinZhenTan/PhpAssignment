@@ -72,3 +72,58 @@ textarea.inp{height:auto;padding:8px 10px;font-family:inherit;font-size:14px;res
 .auth{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:72px 16px;gap:20px;background:#F5F6F8}
 .auth-card{width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:16px}
 .auth-card h1{margin:0;font-size:20px;font-weight:600}
+
+/* calendar */
+.seg{display:inline-flex;border:1px solid #D0D7DE;border-radius:6px;overflow:hidden;background:#FFFFFF}
+.seg a{height:30px;padding:0 12px;display:flex;align-items:center;color:#1F2328;font-weight:600;font-size:13px;border-left:1px solid #D0D7DE}
+.seg a:first-child{border-left:0}
+.seg a:hover{background:#F3F4F6;text-decoration:none}
+.seg a[aria-current]{background:#E8F0FB;color:#154C9E}
+.cal-filters{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.cal-filters label{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-grid .dow{padding:6px 8px;font-size:12px;font-weight:600;color:#57606A;background:#F6F8FA;border-bottom:1px solid #D9DEE4}
+.cal-day{min-height:104px;padding:4px 6px 6px;border-right:1px solid #EAEEF2;border-bottom:1px solid #EAEEF2;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-day:nth-child(7n){border-right:0}
+.cal-day.out{background:#FAFBFC}.cal-day.out .cal-num{color:#8C959F}
+.cal-day.sel{background:#F3F7FD;box-shadow:inset 0 0 0 2px #154C9E}
+.cal-num{align-self:flex-start;font-size:13px;font-weight:600;color:#1F2328;width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.cal-num:hover{background:#EEF1F4;text-decoration:none}
+.cal-day.today .cal-num{background:#154C9E;color:#FFFFFF}
+.chip{display:flex;align-items:center;gap:5px;font-size:12px;line-height:18px;padding:0 5px;border-radius:4px;background:#F6F8FA;color:#1F2328;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--c)}
+a.chip:hover{text-decoration:none;background:#EEF1F4}
+.chip time{color:#57606A;font-variant-numeric:tabular-nums}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip.cancel{text-decoration:line-through;color:#8C959F}
+.more{font-size:12px;color:#57606A;padding-left:4px}
+.agenda{list-style:none;margin:0;padding:0}
+.agenda li{display:flex;gap:12px;padding:10px 16px;border-bottom:1px solid #EAEEF2}
+.agenda li:last-child{border-bottom:0}
+.agenda .when{flex:0 0 92px;font-size:13px;color:#57606A;font-variant-numeric:tabular-nums}
+.agenda .what{flex:1;min-width:0;border-left:3px solid var(--c);padding-left:10px;display:flex;flex-direction:column;gap:2px}
+.agenda .what b{font-weight:600}
+.agenda .what small{color:#57606A;font-size:13px}
+.day-head{padding:8px 16px;background:#F6F8FA;border-bottom:1px solid #D9DEE4;font-weight:600;font-size:13px;display:flex;justify-content:space-between}
+.day-head.today{color:#154C9E}
+.week-cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week-col{border-right:1px solid #EAEEF2;min-height:220px;display:flex;flex-direction:column;min-width:0}
+.week-col:last-child{border-right:0}
+.week-col .day-head{padding:8px 10px}
+.week-col .items{padding:6px;display:flex;flex-direction:column;gap:6px}
+.wk-item{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:6px;background:#F6F8FA;border-left:3px solid var(--c);font-size:12px;color:#1F2328;min-width:0}
+a.wk-item:hover{text-decoration:none;background:#EEF1F4}
+.wk-item b{font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.wk-item small{color:#57606A}
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.strip>div{padding:8px 10px;border-right:1px solid #EAEEF2;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:96px}
+.strip>div:last-child{border-right:0}
+.strip .d{font-size:12px;font-weight:600;color:#57606A}
+.strip .d.today{color:#154C9E}
+@media (max-width:900px){
+ .week-cols,.strip{grid-template-columns:1fr}
+ .week-col,.strip>div{border-right:0;border-bottom:1px solid #EAEEF2;min-height:0}
+ .cal-day{min-height:64px}
+ .cal-day .chip{font-size:0;padding:0;height:6px;border-left-width:0;background:var(--c)}
+ .cal-day .more{display:none}
+}

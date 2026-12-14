@@ -2,7 +2,7 @@
 @section('title', 'My loans')
 @section('content')
     <x-page-head title="My loans" sub="Show the loan code at the counter to collect.">
-        <x-slot:actions><a class="btn btn-primary" href="{{ route('loans.create') }}"><x-icon name="plus" />Borrow equipment</a></x-slot:actions>
+        <x-slot:actions><x-cal-link :show="['loan']" /><a class="btn btn-primary" href="{{ route('loans.create') }}"><x-icon name="plus" />Borrow equipment</a></x-slot:actions>
     </x-page-head>
     @error('loan')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">

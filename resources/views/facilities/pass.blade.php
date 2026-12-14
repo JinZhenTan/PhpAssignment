@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Booking pass')
 @section('content')
-    <x-page-head title="Booking pass" :crumbs="['My bookings' => route('bookings.mine'), $booking->reference() => '#']" />
+    <x-page-head title="Booking pass" :crumbs="['My bookings' => route('bookings.mine'), $booking->reference() => '#']">
+        <x-slot:actions><x-cal-link :date="$booking->start_datetime->toDateString()" label="See that day" /></x-slot:actions>
+    </x-page-head>
     @error('booking')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <x-panel :maxw="560" flex="0 1 560px" :pad="true">
         <div style="display: flex; justify-content: space-between; gap: 12px; align-items: start">

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Fault reports')
 @section('content')
-    <x-page-head title="Fault reports" sub="Closing a facility cancels its future bookings; they do not count as no-shows." />
+    <x-page-head title="Fault reports" sub="Closing a facility cancels its future bookings; they do not count as no-shows.">
+        <x-slot:actions><x-cal-link :show="['fault']" /></x-slot:actions>
+    </x-page-head>
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">
         <a href="{{ route('faults.index') }}" @if (! $fixed) aria-current="page" @endif>Open <x-badge>{{ $openCount }}</x-badge></a>
         <a href="{{ route('faults.index', ['tab' => 'fixed']) }}" @if ($fixed) aria-current="page" @endif>Fixed</a>

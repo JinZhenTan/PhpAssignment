@@ -2,7 +2,9 @@
 @section('title', 'Book '.$facility->name)
 @section('content')
     <x-page-head :title="'Book '.$facility->name" :crumbs="['Campus map' => route('facilities.map', ['venue' => $facility->location]), $facility->venueName() => '#']"
-        :sub="'Up to '.$facility->max_hours_per_booking.' hours, up to '.$facility->advance_days.' days ahead, one booking of this type a day.'" />
+        :sub="'Up to '.$facility->max_hours_per_booking.' hours, up to '.$facility->advance_days.' days ahead, one booking of this type a day.'">
+        <x-slot:actions><x-cal-link :show="['booking']" view="week" :facility="$facility->id" label="When is it free?" /></x-slot:actions>
+    </x-page-head>
     @error('booking')<x-note tone="bad">{{ $message }}</x-note>@enderror
     @if ($facility->status !== 'available')<x-note tone="warn">{{ $facility->name }} is {{ str_replace('_', ' ', $facility->status) }}. It cannot be booked right now.</x-note>@endif
     <div class="row">

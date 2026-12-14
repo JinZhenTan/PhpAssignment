@@ -2,7 +2,7 @@
 @section('title', 'My bookings')
 @section('content')
     <x-page-head title="My bookings" sub="Up to 2 hours per booking, booked up to 7 days ahead, one per facility type per day.">
-        <x-slot:actions><a class="btn btn-primary" href="{{ route('facilities.map') }}"><x-icon name="plus" />Book a facility</a></x-slot:actions>
+        <x-slot:actions><x-cal-link :show="['booking']" /><a class="btn btn-primary" href="{{ route('facilities.map') }}"><x-icon name="plus" />Book a facility</a></x-slot:actions>
     </x-page-head>
     @error('booking')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">

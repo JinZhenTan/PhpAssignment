@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Bans')
 @section('content')
-    <x-page-head title="Bans" sub="Bans are created automatically by the no-show and loan rules, or by you with a reason." />
+    <x-page-head title="Bans" sub="Bans are created automatically by the no-show and loan rules, or by you with a reason.">
+        <x-slot:actions><x-cal-link :show="['ban']" label="Ban end dates" /></x-slot:actions>
+    </x-page-head>
     <div class="tabs" style="border-bottom: 1px solid #D9DEE4">
         <a href="{{ route('restrictions.index') }}" @if (! $ended) aria-current="page" @endif>Active <span class="badge badge-muted" style="height: 18px">{{ $activeCount }}</span></a>
         <a href="{{ route('restrictions.index', ['tab' => 'ended']) }}" @if ($ended) aria-current="page" @endif>Ended</a>

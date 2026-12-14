@@ -10,6 +10,7 @@
         </div>
         @foreach ($noPresident as $name)<x-note tone="warn">{{ $name }} has no active president. <a href="{{ route('admin.clubs.index') }}">Appoint one</a>.</x-note>@endforeach
     @endisset
+    @include('calendar._strip')
     @isset($today)
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px">
             <div class="panel" style="padding: 16px"><span class="muted">Bookings today</span><br><b style="font-size: 28px; font-weight: 600">{{ $today->count() }}</b><br><span class="muted" style="font-size: 13px">{{ $today->where('status', 'checked_in')->count() }} checked in so far</span></div>

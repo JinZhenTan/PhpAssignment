@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Loan counter')
 @section('content')
-    <x-page-head title="Loan counter" :sub="\App\Support\CampusSettings::get('equipment_counter').'. Hand over after checking the loan code; record the condition on return.'" />
+    <x-page-head title="Loan counter" :sub="\App\Support\CampusSettings::get('equipment_counter').'. Hand over after checking the loan code; record the condition on return.'">
+        <x-slot:actions><x-cal-link :show="['loan']" label="Due-back calendar" /></x-slot:actions>
+    </x-page-head>
     @error('loan')<x-note tone="bad">{{ $message }}</x-note>@enderror
     @error('note')<x-note tone="bad">{{ $message }}</x-note>@enderror
     <form method="get" style="display: flex; gap: 8px; max-width: 520px">
