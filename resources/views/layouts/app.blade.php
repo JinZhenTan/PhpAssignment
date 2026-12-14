@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Overview') - Campus Hub</title>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+    @stack('head')
+</head>
+<body>
+@php($me = auth()->user())
+<header class="topbar">
+    <a class="brand" href="{{ route('home') }}">
+        <span class="brand-mark"><x-icon name="building" /></span>
+        <span class="brand-name">Campus Hub</span>
+        <span class="brand-org">TAR UMT</span>
+    </a>
+    <form class="search" role="search" action="{{ route('home') }}" method="get">
+        <x-icon name="search" />
+        <input type="search" name="q" placeholder="Search facilities, clubs, events" aria-label="Search" value="{{ request('q') }}">
+    </form>
+    <div class="top-actions">
+        <a class="avatar" href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}" aria-label="Account: {{ $me->name }}">{{ $me->initials() }}</a>
+        <form method="post" action="{{ route('logout') }}">
+            @csrf
+            <button class="icon-btn" type="submit" aria-label="Sign out" title="Sign out"><x-icon name="back" size="18" /></button>
+        </form>
+    </div>
+</header>
+<div class="shell">
+    <nav class="sidenav nav" aria-label="Main">
+        @foreach (\App\Support\NavMenu::for($me) as $item)
+            @if (isset($item['group']))
+                <div class="nav-group">{{ $item['group'] }}</div>
+            @elseif ($item['href'])
+                <a href="{{ $item['href'] }}" @if ($item['active']) aria-current="page" @endif><x-icon :name="$item['icon']" size="18" />{{ $item['label'] }}</a>
+            @else
+                <a aria-disabled="true" title="Coming in a later module" style="color: #8C959F; cursor: default"><x-icon :name="$item['icon']" size="18" />{{ $item['label'] }}</a>
+            @endif
+        @endforeach
+    </nav>
+    <main class="content">
+        @if (session('status'))
+            <div class="note note-ok" role="status"><x-icon name="check" />{{ session('status') }}</div>
+        @endif
+        @if ($errors->any() && ! View::hasSection('inline-errors'))
+            <div class="note note-bad" role="alert"><x-icon name="alert" />{{ $errors->first() }}</div>
+        @endif
+        @yield('content')
+    </main>
+</div>
+@stack('scripts')
+</body>
+</html>

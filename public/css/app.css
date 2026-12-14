@@ -1,0 +1,74 @@
+/* Campus Hub: TAR UMT Penang Branch. Shared styles from the approved design. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:1.45;color:#1F2328}
+body{margin:0;background:#F5F6F8}
+a{color:#154C9E;text-decoration:none}a:hover{text-decoration:underline}
+button,input,select{font-family:inherit;font-size:14px}
+svg{flex-shrink:0}
+:focus-visible{outline:2px solid #154C9E;outline-offset:2px}
+.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid #D0D7DE;background:#FFFFFF;color:#1F2328;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box;white-space:nowrap}
+.btn:hover{background:#F3F4F6;text-decoration:none}
+.btn-primary{background:#154C9E;border-color:#154C9E;color:#FFFFFF}
+.btn-primary:hover{background:#0F3C80}
+.panel{background:#FFFFFF;border:1px solid #D9DEE4;border-radius:8px}
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600;white-space:nowrap}
+.nav a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:6px;color:#1F2328;font-size:14px}
+.nav a:hover{background:#EEF1F4;text-decoration:none}
+.nav a[aria-current]{background:#E8F0FB;color:#154C9E;font-weight:600;box-shadow:inset 3px 0 0 #154C9E}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-weight:600;color:#57606A;font-size:12px;padding:8px 16px;background:#F6F8FA;border-bottom:1px solid #D9DEE4;white-space:nowrap}
+.tbl td{padding:10px 16px;border-bottom:1px solid #EAEEF2;vertical-align:middle}
+.tbl tbody tr:last-child td{border-bottom:0}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.fld>span{font-weight:600}
+.fld small{color:#57606A;font-size:12px}
+.inp{height:32px;border:1px solid #D0D7DE;border-radius:6px;padding:0 10px;background:#FFFFFF;color:#1F2328;box-sizing:border-box;width:100%}
+textarea.inp{height:auto;padding:8px 10px;font-family:inherit;font-size:14px;resize:vertical}
+.tabs a{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 2px;margin-right:22px;color:#57606A;font-size:14px;border-bottom:2px solid transparent}
+.tabs a[aria-current]{color:#1F2328;font-weight:600;border-bottom-color:#154C9E}
+.tabs a:hover{color:#1F2328;text-decoration:none}
+/* app shell */
+.topbar{height:48px;background:#FFFFFF;border-bottom:1px solid #D9DEE4;display:flex;align-items:center;gap:16px;padding:0 16px}
+.brand{display:flex;align-items:center;gap:10px;color:#1F2328;min-width:208px}
+.brand:hover{text-decoration:none}
+.brand-mark{width:28px;height:28px;border-radius:6px;background:#154C9E;color:#FFFFFF;display:flex;align-items:center;justify-content:center}
+.brand-name{font-size:15px;font-weight:600}
+.brand-org{font-size:13px;color:#57606A;border-left:1px solid #D0D7DE;padding-left:10px}
+.search{flex:1 1 200px;max-width:520px;display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid #D0D7DE;border-radius:6px;background:#F6F8FA;color:#57606A}
+.search input{border:0;outline:none;background:transparent;flex:1;min-width:0;color:#1F2328}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:4px}
+.icon-btn{width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:#57606A;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+.icon-btn:hover{background:#F3F4F6}
+.dot{position:absolute;top:3px;right:2px;min-width:16px;height:16px;border-radius:8px;background:#CF222E;color:#FFFFFF;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.avatar{width:32px;height:32px;border-radius:50%;background:#E8F0FB;color:#154C9E;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.avatar:hover{text-decoration:none}
+.shell{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100% - 48px)}
+.sidenav{flex:1 1 216px;max-width:240px;background:#FFFFFF;border-right:1px solid #D9DEE4;padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.nav-group{margin:16px 10px 4px;font-size:12px;font-weight:600;color:#57606A}
+.nav-count{margin-left:auto;font-size:12px;font-weight:600;color:#57606A;background:#EAEEF2;border-radius:10px;padding:0 7px;line-height:20px}
+.content{flex:999 1 640px;min-width:0;padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.page-head h1{margin:2px 0 0;font-size:22px;font-weight:600}
+.page-head p{margin:2px 0 0;color:#57606A}
+.crumbs{font-size:13px;color:#57606A}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #D9DEE4}
+.panel-head h2{margin:0;font-size:16px;font-weight:600}
+.panel-body{padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #D9DEE4;background:#F6F8FA;font-size:13px}
+.muted{color:#57606A}
+.badge-ok{background:#DAFBE1;color:#116329}.badge-warn{background:#FFF8C5;color:#7D4E00}.badge-bad{background:#FFEBE9;color:#A40E26}.badge-info{background:#E8F0FB;color:#154C9E}.badge-muted{background:#EAEEF2;color:#424A53}
+.note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-radius:6px;font-size:14px}
+.note-info{background:#E8F0FB;color:#0F3C80}.note-warn{background:#FFF8C5;color:#4D2D00}.note-bad{background:#FFEBE9;color:#82071E}.note-ok{background:#DAFBE1;color:#0B4F24}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.err{color:#CF222E;font-size:12px}
+.inp.is-invalid{border-color:#CF222E}
+.btn-sm{height:28px;font-size:13px}
+.btn-danger{color:#CF222E}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* sign-in pages */
+.auth{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:72px 16px;gap:20px;background:#F5F6F8}
+.auth-card{width:100%;max-width:420px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.auth-card h1{margin:0;font-size:20px;font-weight:600}

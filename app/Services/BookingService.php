@@ -1,0 +1,110 @@
+<?php
+
+/*
+ * Module 4: Facility Booking
+ * Author: Tan Jin Zhen (Member B)
+ * Booking rules in one place: the single clash check used by personal bookings
+ * and club venue requests, the personal booking rules, and the no-show sweep.
+ * Bans are checked and created through Member A's web services, not directly.
+ */
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\Facility;
+use App\Models\User;
+use App\Support\CampusSettings;
+use App\Support\ServiceClient;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class BookingService
+{
+    /** Bookings that overlap the time on this facility, its hall or its courts. */
+    public function clashes(Facility $facility, Carbon $start, Carbon $end, ?int $ignoreId = null): Collection
+    {
+        return Booking::with('facility')->whereIn('facility_id', $facility->linkedIds())
+            ->whereIn('status', Booking::HOLDS_SLOT)
+            ->where('start_datetime', '<', $end)->where('end_datetime', '>', $start)
+            ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->orderBy('start_datetime')->get();
+    }
+
+    /** Checks every personal booking rule. Returns [rule label => passed?, ...] and a list of failures. */
+    public function checkPersonal(User $user, Facility $facility, Carbon $start, Carbon $end): array
+    {
+        $hours = $start->diffInMinutes($end) / 60;
+        $open = $start->copy()->setTimeFromTimeString($facility->open_time);
+        $close = $start->copy()->setTimeFromTimeString($facility->close_time);
+        $sameType = Booking::where('student_id', $user->id)->whereIn('status', Booking::HOLDS_SLOT)
+            ->whereDate('start_datetime', $start->toDateString())
+            ->whereHas('facility', fn ($q) => $q->where('type', $facility->type))->exists();
+
+        $ban = ServiceClient::get("users/{$user->id}/restrictions", ['type' => 'booking_ban']);
+        $banned = ! ServiceClient::ok($ban) || ($ban['restricted'] ?? false);
+
+        $checks = [
+            'Students can book this facility'                   => in_array($facility->bookable_by, ['student', 'both'], true),
+            'The facility is open for bookings'                 => $facility->status === 'available',
+            'Starts in the future'                              => $start->isFuture(),
+            "Within {$facility->advance_days} days ahead"       => $start->lte(now()->addDays($facility->advance_days)->endOfDay()),
+            'Within opening hours ('.substr($facility->open_time, 0, 5).' to '.substr($facility->close_time, 0, 5).')' => $start->gte($open) && $end->lte($close),
+            "Up to {$facility->max_hours_per_booking} hours"    => $hours > 0 && $hours <= $facility->max_hours_per_booking,
+            'Your only '.strtolower($facility->typeLabel()).' booking that day' => ! $sameType,
+            'No booking restriction on your account'            => ! $banned,
+            'The time is free'                                  => $this->clashes($facility, $start, $end)->isEmpty(),
+        ];
+        if (! ServiceClient::ok($ban)) {
+            unset($checks['No booking restriction on your account']);
+            $checks['Ban check service is not answering, try again'] = false;
+        } elseif ($banned) {
+            unset($checks['No booking restriction on your account']);
+            $checks['Booking ban until '.Carbon::parse($ban['endDate'])->format('j M').': '.$ban['reason']] = false;
+        }
+
+        return $checks;
+    }
+
+    public function createPersonal(User $user, Facility $facility, Carbon $start, Carbon $end): Booking
+    {
+        // Lock the facility rows so two students cannot take the same slot at the same moment.
+        return DB::transaction(function () use ($user, $facility, $start, $end) {
+            Facility::whereIn('id', $facility->linkedIds())->lockForUpdate()->get();
+            if ($this->clashes($facility, $start, $end)->isNotEmpty()) {
+                throw new \RuntimeException('Someone booked this time a moment ago. Choose another slot.');
+            }
+
+            return Booking::create([
+                'facility_id' => $facility->id, 'student_id' => $user->id, 'booking_type' => 'personal',
+                'start_datetime' => $start, 'end_datetime' => $end, 'status' => 'confirmed', 'qr_token' => Str::random(40),
+            ]);
+        });
+    }
+
+    /**
+     * Confirmed bookings whose check-in window closed become no-shows. A student who
+     * reaches the limit in the period gets a booking ban through Member A's createRestriction.
+     */
+    public function sweepNoShows(): int
+    {
+        $window = CampusSettings::rule('checkin_window_minutes');
+        $late = Booking::where('status', 'confirmed')->where('booking_type', 'personal')
+            ->where('start_datetime', '<', now()->subMinutes($window))->get();
+
+        foreach ($late as $booking) {
+            $booking->markNoShow();
+            $count = Booking::where('student_id', $booking->student_id)->where('status', 'no_show')
+                ->where('start_datetime', '>=', now()->subDays(CampusSettings::rule('noshow_period_days')))->count();
+            if ($count >= CampusSettings::rule('noshow_limit')) {
+                ServiceClient::post('restrictions', [
+                    'userId' => $booking->student_id, 'type' => 'booking_ban',
+                    'reason' => "Automatic: {$count} no-shows within ".CampusSettings::rule('noshow_period_days').' days',
+                ]); // F "already has an active ban" is expected and harmless.
+            }
+        }
+
+        return $late->count();
+    }
+}

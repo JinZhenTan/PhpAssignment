@@ -1,0 +1,32 @@
+@extends('layouts.app')
+@section('title', 'Members')
+@section('content')
+    @include('committee._head', ['title' => 'Members', 'sub' => $members->total().' members, advised by '.($club->advisor?->user->name ?? 'nobody').'. You are '.$mine->position.'.'])
+    @if ($pendingCount)<x-note>{{ $pendingCount }} join request(s) waiting. <a href="{{ route('committee.requests') }}">Review them</a>.</x-note>@endif
+    <x-panel>
+        <x-slot:toolbar>
+            <form method="get" style="display: contents">
+                <label class="search" style="background: #FFFFFF; max-width: 280px"><x-icon name="search" /><input type="search" name="q" value="{{ request('q') }}" placeholder="Find a member" aria-label="Find a member"></label>
+                <select class="inp" name="position" style="width: auto" onchange="this.form.submit()" aria-label="Position">
+                    <option value="">All positions</option><option value="committee" @selected(request('position') === 'committee')>Committee</option><option value="member" @selected(request('position') === 'member')>Member</option>
+                </select>
+            </form>
+        </x-slot:toolbar>
+        <div style="overflow-x: auto"><table class="tbl" style="min-width: 720px">
+            <thead><tr><th>Name</th><th>Student ID</th><th>Programme</th><th>Position</th><th>Joined</th><th>Merit</th></tr></thead>
+            <tbody>
+            @foreach ($members as $m)
+                <tr>
+                    <td><b style="font-weight: 600">{{ $m->student->user->name }}</b> @if ($m->student->user->status === 'inactive')<x-badge>Graduated</x-badge>@endif</td>
+                    <td class="muted">{{ $m->student->student_no }}</td>
+                    <td>{{ $m->student->programme }}, Year {{ $m->student->year_of_study }}</td>
+                    <td>@if ($m->position === 'member') Member @else <x-badge tone="info">{{ ucfirst($m->position) }}</x-badge> @endif</td>
+                    <td>{{ $m->joined_at?->format('M Y') }}</td>
+                    <td>{{ $m->merit }}</td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+        <x-slot:foot><span class="muted">Position changes are made in Positions and handover, and logged.</span>{{ $members->links('partials.pager') }}</x-slot:foot>
+    </x-panel>
+@endsection

@@ -1,0 +1,60 @@
+<?php
+
+/*
+ * Modules 3 and 4: Facilities, faults and booking
+ * Author: Tan Jin Zhen (Member B)
+ */
+
+namespace App\Models;
+
+use App\Support\CampusSettings;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Facility extends Model
+{
+    protected $table = 'facilities';
+
+    protected $fillable = ['name', 'type', 'location', 'parent_id', 'capacity', 'bookable_by', 'open_time', 'close_time', 'max_hours_per_booking', 'advance_days', 'status'];
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(Facility::class, 'parent_id');
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class, 'facility_id');
+    }
+
+    public function faultReports(): HasMany
+    {
+        return $this->hasMany(FaultReport::class, 'facility_id');
+    }
+
+    /** Venue name from the official Penang map list, e.g. "Dewan Tan Sri Loh Boon Siew". */
+    public function venueName(): string
+    {
+        return CampusSettings::get("venues.{$this->location}.name", 'Venue '.$this->location);
+    }
+
+    public function typeLabel(): string
+    {
+        return CampusSettings::get("facility_types.{$this->type}", ucfirst(str_replace('_', ' ', $this->type)));
+    }
+
+    /** This facility plus the hall it sits in and the courts inside it: booking one blocks the others. */
+    public function linkedIds(): array
+    {
+        return array_values(array_unique(array_filter(array_merge(
+            [$this->id, $this->parent_id],
+            $this->children()->pluck('id')->all()
+        ))));
+    }
+}

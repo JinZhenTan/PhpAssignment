@@ -1,0 +1,133 @@
+# Campus Hub manual test checklist
+
+Open http://localhost/PhpAssignment/public/ and sign in with the accounts below.
+Every demo account uses the password in `database/seeders/DatabaseSeeder.php`.
+Student emails end in `@student.tarc.edu.my`; staff emails end in `@tarc.edu.my`.
+
+Dates in the demo data are relative to the day you seed, so run
+`php artisan migrate:fresh --seed` first. Run it again to undo your test changes.
+
+## Accounts to use
+
+| Role | Account | Why this one |
+|---|---|---|
+| Student Affairs (admin) | rachel.ooi | All admin pages, and also passes facility pages |
+| Facilities officer | siti.nurhaliza | Venue requests, faults, check-in scanner, loan counter |
+| Facilities assistant | muhammad.faris | A second facility staff account |
+| Advisor | lee.chonghao | Advises Badminton Club and Ping Pong Club |
+| Advisor (other clubs) | yeoh.siewlan | Not the Badminton Club advisor, so is refused there |
+| Club president | tan.meiling | President of Badminton Club |
+| Club secretary | arjun.nair | Secretary of Badminton Club |
+| Student | aiman.rahman | Bookings, tickets, 2 rackets on loan, merit |
+| Student with booking ban | wong.jiahui | 3 no-shows, banned from booking |
+| Student with borrowing ban | hafiz.ismail | Overdue basketball, banned from borrowing |
+| New-data president | deepa.raman | President of Music Society |
+| New-data student | yeoh.shu.qi | Ordinary student with history |
+
+Tick each box when the result matches.
+
+## Module 1: users and roles (admin)
+
+- [ ] Sign in as aiman.rahman and open `/users` by URL. Expect a 403 page.
+- [ ] Enter a wrong password 5 times for any account. Expect "Too many sign-in attempts".
+- [ ] Register a new student at `/register`. Expect to land on the student overview.
+- [ ] As rachel.ooi, open Users and roles. Search by name, then by student number, and filter by role.
+- [ ] Create a staff account. Expect it to appear in the list with a staff profile.
+- [ ] Open aiman.rahman and try to deactivate. Expect it to be blocked, because Aiman has equipment on loan.
+- [ ] Open tan.meiling and try to deactivate. Expect it to be blocked, because she is a club president.
+- [ ] Open Bans. Expect active bans for Wong Jia Hui (booking) and Hafiz Ismail (borrowing).
+- [ ] Open the Ended tab. Expect ended and lifted bans.
+- [ ] Lift Wong Jia Hui's ban with a reason. Expect her to be able to book again.
+- [ ] Use Forgot password on the sign-in page. Expect the reset link in `storage/logs/laravel.log`, because mail goes to the log.
+- [ ] Open the reset link and set a new password. Expect to sign in with it.
+- [ ] Open System settings, change Committee bonus and save. Expect "Settings saved".
+- [ ] Remove `hall` from the facility types and save. Expect a refusal, because facilities still use it.
+
+## Module 2: clubs
+
+- [ ] As yeoh.shu.qi, open My clubs and request to join a club. Expect the request to show as pending.
+- [ ] Ask again for the same club. Expect a refusal.
+- [ ] As tan.meiling, open Committee, then Join requests. Expect 3 waiting. Approve one and reject one.
+- [ ] As arjun.nair (secretary), approve a request. Expect it to work.
+- [ ] As arjun.nair, try to hand over the presidency. Expect a refusal.
+- [ ] As tan.meiling, open Positions and appoint a member as treasurer. Expect the previous treasurer to become a member.
+- [ ] As tan.meiling, hand the presidency to another member. Expect her to become a member.
+- [ ] As any student, apply for a new club with fewer than 5 founders. Expect a refusal.
+- [ ] As rachel.ooi, open Club applications. Reject Photography Club without a comment. Expect a refusal.
+- [ ] Approve Photography Club. Expect Aiman Rahman to become its president.
+- [ ] Open the Dashboard. Expect a note that Ping Pong Club has no active president.
+- [ ] Appoint a president for Ping Pong Club. Expect the note to disappear.
+
+## Modules 3 and 4: facilities, faults, bookings
+
+- [ ] As aiman.rahman, open Campus map and click venue 6 (Dewan). Expect the 3 courts and the whole hall.
+- [ ] Book Badminton Court Right for 2 hours within the next 7 days. Expect a green rule checklist, then a QR booking pass.
+- [ ] Try a 3-hour booking. Expect a refusal (2 hours at most).
+- [ ] Try a second badminton court on the same day. Expect a refusal (one per facility type per day).
+- [ ] Try a date more than 7 days ahead. Expect a refusal.
+- [ ] Try Badminton Court Middle. Expect it to show as under maintenance.
+- [ ] Try the Whole hall. Expect "Clubs only".
+- [ ] As wong.jiahui, try any booking. Expect the booking ban to stop it.
+- [ ] As aiman.rahman, cancel a booking more than 60 minutes before it starts. Expect it in the Cancelled tab.
+- [ ] As siti.nurhaliza, open the Check-in scanner and enter the reference shown on a pass. Expect check-in to open 15 minutes before the start and close 15 minutes after.
+- [ ] Check in the same booking twice. Expect the second attempt to be refused.
+- [ ] Leave a confirmed booking without checking in until 15 minutes after its start. Expect it to become a no-show. The third no-show in 30 days creates a 7-day booking ban.
+- [ ] As aiman.rahman, report a fault with `<script>alert(1)</script>` in the text. Expect it to show as plain text on the Faults page.
+- [ ] As siti.nurhaliza, open Faults. Start repair on the Table Tennis Room fault, then close the facility. Expect its future bookings to be cancelled and not counted as no-shows.
+- [ ] Mark the fault fixed. Expect the facility to be available again.
+- [ ] As siti.nurhaliza, open Facilities. Add a facility, edit its opening hours and set it inactive.
+- [ ] Open Venue requests. Approve the Whole hall request for Inter-varsity Friendly. Expect clashing student court bookings to be cancelled, and the count shown.
+
+## Modules 5 and 6: events, registration, attendance, merit
+
+- [ ] As tan.meiling, open Proposals, then New proposal. Save as draft, edit it, then submit with a venue. Expect the status Pending and a pending venue request.
+- [ ] Submit a proposal at a venue and time that is taken. Expect a refusal with the clash.
+- [ ] As yeoh.siewlan, open the review page for a Badminton Club proposal. Expect a 403 page.
+- [ ] As lee.chonghao, open Proposals to review. Reject one without a reason; expect a refusal. Reject one with a reason; it works.
+- [ ] Approve Inter-varsity Friendly. Students can register only once Facilities has also approved the venue.
+- [ ] As yeoh.shu.qi, open Events. Register for Year-end Concert and open the QR ticket.
+- [ ] Register for Chess for Beginners (full, quota 10). Expect to be put on the waitlist.
+- [ ] As a student registered for Chess for Beginners, cancel. Expect the earliest waitlisted student to be promoted.
+- [ ] As tan.meiling, open the Door scanner for an event and scan a ticket more than 30 minutes before the start. Expect a refusal.
+- [ ] Scan once the door is open. Expect attendance and merit; a committee member of the club gets the extra bonus.
+- [ ] Scan the same ticket again. Expect a refusal.
+- [ ] Scan a waitlisted ticket. Expect a refusal.
+- [ ] As deepa.pillai, open Merit. Expect the highest total in the demo data, with history per event.
+- [ ] Open Profile. Expect the same merit total.
+
+## Modules 7 and 8: equipment and loans
+
+- [ ] As yeoh.shu.qi, open Borrow equipment and request 2 tracked items. Expect a request for the counter.
+- [ ] As aiman.rahman (2 rackets already out), request another tracked item. Expect a refusal (2 at most).
+- [ ] As hafiz.ismail, try to borrow. Expect the borrowing ban to stop it.
+- [ ] As a student with a request, cancel it before collection. Expect the item to become available again.
+- [ ] As siti.nurhaliza, open the Loan counter. Find tan.meiling's request by student number or LN number and hand it over.
+- [ ] Return one of Aiman's rackets in good condition. Expect it to be available again.
+- [ ] Return an item as damaged without a note. Expect a refusal; with a note it works.
+- [ ] Open the Overdue tab. Expect Hafiz Ismail's basketball.
+- [ ] Return an item after 22:00 on its due day. Expect a late return, counted as an incident. Three incidents in 30 days create a 7-day borrowing ban.
+- [ ] Open Inventory. Add a new equipment type, add tagged items, mark an item retired, and restock a consumable.
+
+## Web services (Postman or curl)
+
+Send the header `X-API-KEY` with the value of `API_KEY` from `.env`.
+Add `requestID` and `timeStamp` to every request.
+Base URL: `http://localhost/PhpAssignment/public/api/v1`
+
+- [ ] `GET users/{id}` and `GET users/{id}/restrictions?type=booking_ban`
+- [ ] `POST restrictions`
+- [ ] `GET clubs/{id}/members`
+- [ ] `GET facilities/{id}/availability?startDateTime=...&endDateTime=...`
+- [ ] `POST bookings`
+- [ ] `GET bookings/{id}`
+- [ ] `GET events/{id}`
+- [ ] `GET students/{id}/merit`
+- [ ] `GET equipment/availability?category=badminton`
+- [ ] `GET students/{id}/loans`
+- [ ] A wrong API key, or a missing requestID. Expect status `E`.
+- [ ] An unknown ID. Expect status `F`.
+- [ ] Every call writes a line to `storage/logs/services-<date>.log`.
+
+## Per-role menus
+
+- [ ] Sign in once with each role and check that the menu shows only that role's pages, and that each dashboard's figures match the pages they link to.

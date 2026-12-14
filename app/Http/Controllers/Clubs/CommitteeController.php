@@ -1,0 +1,135 @@
+<?php
+
+/*
+ * Module 2: Club Management
+ * Author: Ng Shao Kang (Member A)
+ * Committee side, scoped to the signed-in student's own club:
+ * members, join requests (president or secretary decide), positions and
+ * presidency handover (president only). A club always has exactly one president.
+ */
+
+namespace App\Http\Controllers\Clubs;
+
+use App\Http\Controllers\Controller;
+use App\Models\ClubMembership;
+use App\Support\CampusSettings;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
+
+class CommitteeController extends Controller
+{
+    private function mine(Request $request): ClubMembership
+    {
+        return $request->user()->committeeMembership() ?? abort(403);
+    }
+
+    /** Only memberships of the committee member's own club can be touched. */
+    private function ofMyClub(ClubMembership $mine, ClubMembership $target): void
+    {
+        abort_unless($target->club_id === $mine->club_id, 404);
+    }
+
+    public function members(Request $request): View
+    {
+        $mine = $this->mine($request);
+        $members = ClubMembership::with('student.user')->select('club_memberships.*')
+            ->selectSub(fn ($q) => $q->from('merit_records')->selectRaw('COALESCE(SUM(points), 0)')->whereColumn('merit_records.student_id', 'club_memberships.student_id'), 'merit')
+            ->where('club_id', $mine->club_id)->where('status', 'approved')
+            ->when(in_array($request->position, ['committee', 'member'], true), fn ($q) => $request->position === 'member'
+                ? $q->where('position', 'member') : $q->where('position', '!=', 'member'))
+            ->when($request->filled('q'), fn ($q) => $q->whereHas('student.user', fn ($u) => $u->where('name', 'like', '%'.$request->string('q').'%')))
+            ->orderByRaw("FIELD(position, 'president', 'secretary', 'treasurer', 'member')")->orderBy('joined_at')
+            ->paginate(15)->withQueryString();
+
+        return view('committee.members', [
+            'mine' => $mine, 'club' => $mine->club->load('advisor.user'), 'members' => $members,
+            'pendingCount' => ClubMembership::where('club_id', $mine->club_id)->where('status', 'pending')->count(),
+        ]);
+    }
+
+    public function requests(Request $request): View
+    {
+        $mine = $this->mine($request);
+
+        return view('committee.requests', [
+            'mine' => $mine, 'club' => $mine->club,
+            'requests' => ClubMembership::with('student.user')->where('club_id', $mine->club_id)->where('status', 'pending')->oldest()->get(),
+            'canDecide' => in_array($mine->position, ['president', 'secretary'], true),
+            'retry' => CampusSettings::rule('join_retry_days'),
+        ]);
+    }
+
+    public function decide(Request $request, ClubMembership $membership): RedirectResponse
+    {
+        $mine = $this->mine($request);
+        $this->ofMyClub($mine, $membership);
+        abort_unless(in_array($mine->position, ['president', 'secretary'], true), 403, 'Only the president or secretary decides join requests.');
+        $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        abort_unless($membership->status === 'pending', 409, 'This request was already decided.');
+
+        $membership->update($data['decision'] === 'approve'
+            ? ['status' => 'approved', 'joined_at' => now()]
+            : ['status' => 'rejected']);
+
+        return back()->with('status', $membership->student->user->name.($data['decision'] === 'approve' ? ' is now a member.' : "'s request was turned down."));
+    }
+
+    public function positions(Request $request): View
+    {
+        $mine = $this->mine($request);
+        $club = $mine->club->load('advisor.user');
+        $all = ClubMembership::with('student.user')->where('club_id', $club->id)->where('status', 'approved')->get();
+
+        return view('committee.positions', [
+            'mine' => $mine, 'club' => $club,
+            'committee' => $all->where('position', '!=', 'member')->sortBy(fn ($m) => array_search($m->position, ['president', 'secretary', 'treasurer'])),
+            'members' => $all->where('id', '!=', $mine->id)->sortBy('student.user.name'),
+            'isPresident' => $mine->position === 'president',
+        ]);
+    }
+
+    public function changePosition(Request $request, ClubMembership $membership): RedirectResponse
+    {
+        $mine = $this->mine($request);
+        $this->ofMyClub($mine, $membership);
+        abort_unless($mine->position === 'president', 403, 'Only the president changes positions.');
+        $data = $request->validate(['position' => ['required', 'in:secretary,treasurer']]);
+        abort_unless($membership->status === 'approved' && $membership->position !== 'president', 422);
+
+        DB::transaction(function () use ($membership, $data) {
+            // One holder per position: the previous holder becomes a member.
+            ClubMembership::where('club_id', $membership->club_id)->where('position', $data['position'])->update(['position' => 'member']);
+            $membership->update(['position' => $data['position']]);
+        });
+        Log::info('Club position changed', ['club' => $membership->club_id, 'membership' => $membership->id, 'position' => $data['position'], 'by' => $request->user()->id]);
+
+        return back()->with('status', $membership->student->user->name.' is now '.$data['position'].'.');
+    }
+
+
+    public function handover(Request $request): RedirectResponse
+    {
+        $mine = $this->mine($request);
+        abort_unless($mine->position === 'president', 403, 'Only the president hands over.');
+        $data = $request->validate([
+            'membership_id' => ['required', 'integer'],
+            'reason'        => ['required', 'in:Graduating,Stepping down,Other'],
+        ]);
+        $next = ClubMembership::with('student.user')->where('club_id', $mine->club_id)->where('status', 'approved')
+            ->whereKeyNot($mine->id)->find($data['membership_id']);
+        if (! $next || $next->student->user->status !== 'active') {
+            return back()->withErrors(['membership_id' => 'Choose an active member of '.$mine->club->name.'.']);
+        }
+
+        DB::transaction(function () use ($mine, $next) {
+            $mine->update(['position' => 'member']);
+            $next->update(['position' => 'president']);
+        });
+        Log::info('Presidency handed over', ['club' => $mine->club_id, 'from' => $mine->student_id, 'to' => $next->student_id, 'reason' => $data['reason']]);
+
+        return redirect()->route('clubs.mine')->with('status', $next->student->user->name.' is now president of '.$mine->club->name.'. You are an ordinary member.');
+    }
+}
