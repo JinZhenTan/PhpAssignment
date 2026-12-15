@@ -54,6 +54,7 @@ class HomeController extends Controller
                 'today'      => Booking::where('booking_type', 'personal')->whereDate('start_datetime', today())->get(),
                 'onLoan'     => EquipmentLoan::whereIn('status', ['collected', 'overdue'])->get(),
                 'faults'     => FaultReport::with('facility', 'reporter')->where('status', '!=', 'resolved')->orderByRaw("FIELD(priority, 'high', 'medium', 'low')")->take(5)->get(),
+                'openFaults' => FaultReport::where('status', '!=', 'resolved')->count(),
                 'closed'     => \App\Models\Facility::where('status', 'under_maintenance')->count(),
                 'venues'     => Booking::with('facility')->where('booking_type', 'club')->where('status', 'pending')->orderBy('start_datetime')->take(5)->get(),
                 'toCollect'  => EquipmentLoan::where('status', 'requested')->count(),

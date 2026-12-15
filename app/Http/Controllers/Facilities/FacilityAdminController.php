@@ -127,7 +127,7 @@ class FacilityAdminController extends Controller
                 }
                 // Club events take priority: clashing student bookings are cancelled and never count as no-shows.
                 $students = $clashes->where('booking_type', 'personal');
-                $students->each(fn ($b) => $b->cancel());
+                $students->each(fn ($b) => $b->cancelByStaff());
                 $booking->approve($request->user()->id);
 
                 return $students->count();

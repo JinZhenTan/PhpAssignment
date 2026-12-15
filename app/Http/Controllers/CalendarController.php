@@ -38,7 +38,8 @@ class CalendarController extends Controller
         $view = $data['view'] ?? 'month';
         $date = isset($data['date']) ? Carbon::parse($data['date']) : today();
         $show = $data['show'] ?? [];
-        $facilityId = in_array('booking', $feed->kinds(), true) ? ($data['facility'] ?? null) : null;
+        // Query strings arrive as text; cast so the drop-down can match the facility's integer id.
+        $facilityId = in_array('booking', $feed->kinds(), true) && isset($data['facility']) ? (int) $data['facility'] : null;
 
         [$from, $to] = match ($view) {
             'week'  => [$date->copy()->startOfWeek(), $date->copy()->endOfWeek()],

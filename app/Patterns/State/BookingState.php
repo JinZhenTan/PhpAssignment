@@ -31,6 +31,9 @@ interface BookingState
 
     public function cancel(Booking $booking): void;
 
+    /** Cancellation by facility staff (facility closed, venue given to a club): no student time limit. */
+    public function cancelByStaff(Booking $booking): void;
+
     public function checkIn(Booking $booking): void;
 
     public function markNoShow(Booking $booking): void;

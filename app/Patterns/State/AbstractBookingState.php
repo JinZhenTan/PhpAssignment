@@ -38,6 +38,11 @@ abstract class AbstractBookingState implements BookingState
         throw InvalidBookingTransition::make('cancelled', $this);
     }
 
+    public function cancelByStaff(Booking $booking): void
+    {
+        throw InvalidBookingTransition::make('cancelled', $this);
+    }
+
     public function checkIn(Booking $booking): void
     {
         throw InvalidBookingTransition::make('checked in', $this);

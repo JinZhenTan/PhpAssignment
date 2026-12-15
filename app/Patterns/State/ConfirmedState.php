@@ -33,6 +33,12 @@ class ConfirmedState extends AbstractBookingState
         $this->moveTo($booking, 'cancelled');
     }
 
+    /** Staff may cancel at any time before the booking is used; it does not count against the student. */
+    public function cancelByStaff(Booking $booking): void
+    {
+        $this->moveTo($booking, 'cancelled');
+    }
+
     public function checkIn(Booking $booking): void
     {
         $window = CampusSettings::rule('checkin_window_minutes');

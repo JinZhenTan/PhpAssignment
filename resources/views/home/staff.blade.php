@@ -16,7 +16,7 @@
             <div class="panel" style="padding: 16px"><span class="muted">Bookings today</span><br><b style="font-size: 28px; font-weight: 600">{{ $today->count() }}</b><br><span class="muted" style="font-size: 13px">{{ $today->where('status', 'checked_in')->count() }} checked in so far</span></div>
             <div class="panel" style="padding: 16px"><span class="muted">No-shows today</span><br><b style="font-size: 28px; font-weight: 600">{{ $today->where('status', 'no_show')->count() }}</b></div>
             <a class="panel" href="{{ route('loans.counter') }}" style="padding: 16px; color: inherit; text-decoration: none"><span class="muted">Equipment on loan</span><br><b style="font-size: 28px; font-weight: 600">{{ $onLoan->count() }}</b><br><span class="muted" style="font-size: 13px">{{ $onLoan->where('status', 'overdue')->count() }} overdue, {{ $toCollect }} to collect</span></a>
-            <a class="panel" href="{{ route('faults.index') }}" style="padding: 16px; color: inherit; text-decoration: none"><span class="muted">Open fault reports</span><br><b style="font-size: 28px; font-weight: 600">{{ $faults->count() }}</b><br><span class="muted" style="font-size: 13px">{{ $closed }} facility closed</span></a>
+            <a class="panel" href="{{ route('faults.index') }}" style="padding: 16px; color: inherit; text-decoration: none"><span class="muted">Open fault reports</span><br><b style="font-size: 28px; font-weight: 600">{{ $openFaults }}</b><br><span class="muted" style="font-size: 13px">{{ $closed }} {{ Str::plural('facility', $closed) }} closed</span></a>
         </div>
         <div class="row">
             <x-panel title="Venue requests from clubs">

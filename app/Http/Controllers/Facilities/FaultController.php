@@ -70,7 +70,7 @@ class FaultController extends Controller
         $cancelled = DB::transaction(function () use ($facility) {
             $facility->update(['status' => 'under_maintenance']);
             $future = Booking::where('facility_id', $facility->id)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
-            $future->each(fn ($b) => $b->cancel());
+            $future->each(fn ($b) => $b->cancelByStaff());
 
             return $future->count();
         });

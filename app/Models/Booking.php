@@ -73,6 +73,8 @@ class Booking extends Model
 
     public function cancel(): void { $this->state()->cancel($this); }
 
+    public function cancelByStaff(): void { $this->state()->cancelByStaff($this); }
+
     public function checkIn(): void { $this->state()->checkIn($this); }
 
     public function markNoShow(): void { $this->state()->markNoShow($this); }

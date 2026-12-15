@@ -37,4 +37,9 @@ class PendingState extends AbstractBookingState
     {
         $this->moveTo($booking, 'cancelled');
     }
+
+    public function cancelByStaff(Booking $booking): void
+    {
+        $this->moveTo($booking, 'cancelled');
+    }
 }
