@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    A student applies to found a new club.
+--}}
 @extends('layouts.app')
 @section('title', 'Start a new club')
 @section('inline-errors', '1')

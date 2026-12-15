@@ -1,3 +1,8 @@
+{{--
+    Module 4: Facility Booking
+    Author: Tan Jin Zhen (Member B)
+    Facility staff approve or reject venues requested for events.
+--}}
 @extends('layouts.app')
 @section('title', 'Venue requests')
 @section('content')

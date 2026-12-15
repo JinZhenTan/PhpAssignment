@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Student self-registration.
+--}}
 @extends('layouts.auth')
 @section('title', 'Create a student account')
 @section('content')

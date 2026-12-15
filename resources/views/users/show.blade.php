@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    One user's details, status and roles.
+--}}
 @extends('layouts.app')
 @section('title', $user->name)
 @section('content')

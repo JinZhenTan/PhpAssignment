@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Module 1: User and Role Management
+ * Author: Ng Shao Kang (Member A)
+ * Signs out an account that Student Affairs made inactive, on its next request.
+ */
+
 namespace App\Http\Middleware;
 
 use Closure;

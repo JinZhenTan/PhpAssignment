@@ -1,3 +1,8 @@
+{{--
+    Overview pages (shared by all members).
+    Author: Ng Shao Kang (Member A)
+    Student overview, with each member's figures.
+--}}
 @extends('layouts.app')
 @section('title', 'Overview')
 @section('content')

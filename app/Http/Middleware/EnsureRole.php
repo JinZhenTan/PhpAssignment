@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Module 1: User and Role Management
+ * Author: Ng Shao Kang (Member A)
+ */
+
 namespace App\Http\Middleware;
 
 use Closure;

@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    Committee view of the club's members.
+--}}
 @extends('layouts.app')
 @section('title', 'Members')
 @section('content')

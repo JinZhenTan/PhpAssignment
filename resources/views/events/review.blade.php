@@ -1,3 +1,8 @@
+{{--
+    Module 5: Event Proposal and Approval
+    Author: Tang Jun Ping (Member C)
+    Advisor or Student Affairs approves or rejects one proposal.
+--}}
 @extends('layouts.app')
 @section('title', $event->title)
 @section('content')

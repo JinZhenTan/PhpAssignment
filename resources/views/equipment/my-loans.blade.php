@@ -1,3 +1,8 @@
+{{--
+    Module 8: Equipment Loan and Return
+    Author: Ng Wei Hong (Member D)
+    A student's current and past loans.
+--}}
 @extends('layouts.app')
 @section('title', 'My loans')
 @section('content')

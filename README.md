@@ -1,66 +1,112 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Campus Hub: TAR UMT Campus Event, Club and Facility Management System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+BMIT3173 Integrative Programming assignment, for TAR UMT Penang Branch.
 
-## About Laravel
+Campus Hub brings club management, event proposals and registration, facility booking, fault reporting and equipment loans into one system. Each of these runs on paper forms and messages today. Students book courts and rooms, join clubs, register for events and borrow equipment. Committees propose events, advisors and Student Affairs approve them, and the Division of Facilities Management handles venues, faults and the equipment counter.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Stack:** Laravel 12, PHP 8.2, MySQL (XAMPP MariaDB 10.4 or MySQL 8), Blade views, Eloquent ORM, MVC.
+- **Size:** 8 modules, 17 tables, 11 REST web services in the IFA format, 4 design patterns.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Team and modules
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Member | Modules | Design pattern | Threats and secure coding practices | Services exposed | Services consumed |
+|---|---|---|---|---|---|
+| Ng Shao Kang (A) | 1. User and Role Management<br>2. Club Management | Factory Method: `UserProfileFactory` creates the student, staff or admin profile | Brute-force login → rate limiting and lockout (`RateLimiter`)<br>Password theft from a database leak → bcrypt hashing (`Hash::make`) | getUserInfo, checkUserRestriction, createRestriction, getClubMembers | getMeritSummary (C), getActiveLoans (D) |
+| Tan Jin Zhen (B) | 3. Facility Management and Fault Reporting<br>4. Facility Booking | State: `Booking` hands approve, cancel, check-in and no-show to its `BookingState` | Double booking by two requests at once → database transaction with `lockForUpdate()`<br>IDOR (opening another student's booking by changing the ID) → ownership check on every booking route | checkAvailability, createBooking, getBookingDetails | checkUserRestriction, createRestriction (A), getEventDetails (C), getEquipmentAvailability (D) |
+| Tang Jun Ping (C) | 5. Event Proposal and Approval<br>6. Event Registration, Attendance and Merit | Observer: `EventActivity` notifies merit, waitlist and activity-log observers | CSRF on registration and proposal forms → CSRF tokens and SameSite cookies<br>Forged or reused QR tickets → random 40-character tokens, checked on the server and accepted once | getEventDetails, getMeritSummary | getClubMembers (A), checkAvailability, createBooking, getBookingDetails (B) |
+| Ng Wei Hong (D) | 7. Equipment Inventory and Status<br>8. Equipment Loan and Return | Strategy: `LoanPolicy` picks `TrackedItemStrategy` or `ConsumableStrategy` | SQL injection in equipment search → parameterised queries through Eloquent<br>Stored XSS in notes and descriptions → Blade output encoding and a Content-Security-Policy header | getEquipmentAvailability, getActiveLoans | checkUserRestriction, createRestriction (A), getBookingDetails (B) |
 
-## Learning Laravel
+Server-side validation runs on every form and service for all members. It is not counted as one of the practices above.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Set up on XAMPP
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+You need XAMPP with PHP 8.2, Composer, and Git.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. Clone the project into `C:\xampp\htdocs\CampusHub`.
 
-## Laravel Sponsors
+   ```powershell
+   git clone https://github.com/JinZhenTan/PhpAssignment.git C:\xampp\htdocs\CampusHub
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+2. Install the PHP packages.
 
-### Premium Partners
+   ```powershell
+   cd C:\xampp\htdocs\CampusHub; composer install
+   ```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+3. Create the settings file and the app key.
 
-## Contributing
+   ```powershell
+   copy .env.example .env; php artisan key:generate
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+4. In `.env`, set `API_KEY` to any long random text. Every member's copy must use the same value.
+5. Start Apache and MySQL in the XAMPP Control Panel. In phpMyAdmin, create a database named `campus_hub` with collation `utf8mb4_unicode_ci`.
+6. Create the tables and the demo data.
 
-## Code of Conduct
+   ```powershell
+   php artisan migrate:fresh --seed
+   ```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+   Instead of this step you can import `database/sql/01_create_tables.sql` and then `database/sql/02_seed_data.sql` in phpMyAdmin. The seeder is better for a demo: its dates are relative to the day you run it, so the calendar always shows a live week.
 
-## Security Vulnerabilities
+7. Open http://localhost/CampusHub/public/
+8. Optional: in a second terminal, keep the clean-up jobs running. They mark no-shows, close finished events and mark overdue loans.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+   ```powershell
+   php artisan schedule:work
+   ```
 
-## License
+The pages also run these clean-ups when they open, so the demo works without step 8.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+**NetBeans:** open the folder as a PHP Application with Existing Sources. The project files in `nbproject/` already set the web root to `public` and the run URL to http://localhost/CampusHub/public/
+
+## Demo accounts
+
+Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/DatabaseSeeder.php`. Staff emails end in `@tarc.edu.my`; student emails end in `@student.tarc.edu.my`.
+
+| Role | Account | What to show with it |
+|---|---|---|
+| Student Affairs (admin) | rachel.ooi | Users and roles, bans, clubs, event approvals, System settings |
+| Facilities officer | siti.nurhaliza | Venue requests, fault reports, check-in scanner, loan counter |
+| Facilities assistant | muhammad.faris | A second facility staff account |
+| Club advisor | lee.chonghao | Advises Badminton Club and Ping Pong Club; reviews their proposals |
+| Advisor of other clubs | yeoh.siewlan | Refused on Badminton Club proposals |
+| Club president | tan.meiling | President of Badminton Club: members, positions, proposals |
+| Club secretary | arjun.nair | Committee member of Badminton Club |
+| Student | aiman.rahman | Bookings, event tickets, equipment on loan, merit |
+| Student with a booking ban | wong.jiahui | Three no-shows, so booking is refused |
+| Student with a borrowing ban | hafiz.ismail | Overdue equipment, so borrowing is refused |
+
+`docs/TEST_CHECKLIST.md` lists a test for every feature, with the account to use for each.
+
+## Where each member's code is
+
+Every file has an `Author:` line in its header comment. Shared files name all four members.
+
+| Member | Controllers | Models | Pattern | Services and views |
+|---|---|---|---|---|
+| A | `Auth/*`, `Users/*`, `Clubs/*`, `HomeController`, `SettingsController`, `Api/UserServiceController` | `User`, `Student`, `Staff`, `Restriction`, `Club`, `ClubMembership` | `app/Patterns/FactoryMethod/` | Middleware `EnsureRole`, `SignOutInactive`; views `auth/`, `users/`, `clubs/`, `committee/`, `admin/`, `home/`, `settings/` |
+| B | `Facilities/*`, `CalendarController`, `Api/BookingServiceController` | `Facility`, `Booking`, `FaultReport` | `app/Patterns/State/` | `Services/BookingService`, `Support/CalendarFeed`; views `facilities/`, `calendar/` |
+| C | `Events/*`, `Api/EventServiceController` | `Event`, `Registration`, `Attendance`, `MeritRecord` | `app/Patterns/Observer/` | `Services/EventService`; views `events/` |
+| D | `Equipment/*`, `Api/LoanServiceController` | `Equipment`, `EquipmentItem`, `EquipmentLoan`, `LoanLine` | `app/Patterns/Strategy/` | `Services/LoanService`, middleware `SecurityHeaders`; views `equipment/` |
+
+Shared by everyone: `routes/`, `bootstrap/app.php`, `config/campus.php`, `app/Support/ApiResponse.php`, `app/Support/ServiceClient.php`, `app/Http/Middleware/VerifyApiKey.php`, layouts and UI components.
+
+## Web services
+
+The 11 services are listed in [docs/ifa/README.md](docs/ifa/README.md). There is one file per service with its Interface Agreement table, request and response fields, a real example and the code that calls it.
+
+Each call goes over real HTTP through Apache to `SERVICE_BASE_URL`, carries the `X-API-KEY` header, `requestID` and `timeStamp`, and gets back `status` (S, F or E), `timeStamp` and the same `requestID`. Both sides log every call to `storage/logs/services.log`.
+
+## Design patterns
+
+Class diagrams of the four patterns, drawn from the code as it is, are in [docs/patterns/](docs/patterns/README.md).
+
+## Database
+
+17 tables: `users`, `students`, `staff`, `restrictions`, `clubs`, `club_memberships`, `facilities`, `bookings`, `fault_reports`, `events`, `registrations`, `attendances`, `merit_records`, `equipment`, `equipment_items`, `equipment_loans`, `loan_lines`.
+
+- Migrations: `database/migrations/`, one file per member.
+- Seeders: `database/seeders/`, which replay real lifecycles in date order.
+- SQL scripts: `database/sql/`, for import into MySQL 8 or MariaDB.

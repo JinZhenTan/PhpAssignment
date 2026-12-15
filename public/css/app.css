@@ -1,4 +1,6 @@
-/* Campus Hub: TAR UMT Penang Branch. Shared styles from the approved design. */
+/* Campus Hub: TAR UMT Penang Branch. Shared styles from the approved design.
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ */
 *,*::before,*::after{box-sizing:border-box}
 html,body{height:100%}
 body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;font-size:14px;line-height:1.45;color:#1F2328}

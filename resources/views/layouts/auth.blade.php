@@ -1,3 +1,8 @@
+{{--
+    Shared page layout (all members).
+    Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+    Layout for the sign-in, register and password pages.
+--}}
 <!doctype html>
 <html lang="en">
 <head>

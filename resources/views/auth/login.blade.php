@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Sign-in page.
+--}}
 @extends('layouts.auth')
 @section('title', 'Sign in')
 @section('content')

@@ -1,3 +1,8 @@
+{{--
+    Module 4: Facility Booking
+    Author: Tan Jin Zhen (Member B)
+    Facility staff scan booking passes to check students in.
+--}}
 @extends('layouts.app')
 @section('title', 'Check-in scanner')
 @section('content')

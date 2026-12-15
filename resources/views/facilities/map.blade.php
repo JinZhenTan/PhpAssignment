@@ -1,3 +1,8 @@
+{{--
+    Module 3: Facility Management and Fault Reporting
+    Author: Tan Jin Zhen (Member B)
+    Official Penang campus map with the numbered venues.
+--}}
 @extends('layouts.app')
 @section('title', 'Campus map')
 @section('content')

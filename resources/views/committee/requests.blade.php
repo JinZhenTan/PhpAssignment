@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    Committee approves or rejects join requests.
+--}}
 @extends('layouts.app')
 @section('title', 'Join requests')
 @section('content')

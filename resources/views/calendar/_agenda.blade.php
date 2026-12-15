@@ -1,4 +1,8 @@
-<ul class="agenda">
+{{--
+    Calendar (shared feature).
+    Author: Tan Jin Zhen (Member B)
+    List of calendar entries, used by the list view and the day panel.
+--}}<ul class="agenda">
     @foreach ($list as $e)
         <li>
             <span class="when">{{ $e['allDay'] ? 'All day' : $e['start']->format('H:i').($e['end'] ? ' to '.$e['end']->format('H:i') : '') }}</span>

@@ -1,3 +1,8 @@
+{{--
+    Module 3: Facility Management and Fault Reporting
+    Author: Tan Jin Zhen (Member B)
+    List of facilities.
+--}}
 @extends('layouts.app')
 @section('title', 'Facilities')
 @section('content')

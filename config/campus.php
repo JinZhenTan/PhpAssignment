@@ -4,6 +4,7 @@
  * Campus Hub system settings: TAR UMT Penang Branch.
  * Admin edits these in System settings; saved values in storage/app/campus-settings.json
  * override the defaults below (see App\Support\CampusSettings).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
  */
 
 return [

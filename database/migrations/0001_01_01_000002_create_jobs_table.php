@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Laravel framework tables: jobs, job_batches and failed_jobs, kept as generated.
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ */
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

@@ -1,3 +1,8 @@
+{{--
+    Module 6: Event Registration, Attendance and Merit
+    Author: Tang Jun Ping (Member C)
+    A student's merit record.
+--}}
 @extends('layouts.app')
 @section('title', 'Merit record')
 @section('content')

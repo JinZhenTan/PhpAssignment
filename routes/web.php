@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Web routes (shared by all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Every module's pages, each guarded by the roles that may use it.
+ */
+
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Auth\PasswordResetController;

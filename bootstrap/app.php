@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Application start-up (shared by all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Registers the routes, the middleware and the IFA error format for /api calls.
+ */
+
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;

@@ -1,3 +1,8 @@
+{{--
+    Module 6: Event Registration, Attendance and Merit
+    Author: Tang Jun Ping (Member C)
+    Committee scans event tickets to record attendance.
+--}}
 @extends('layouts.app')
 @section('title', 'Ticket scanner')
 @section('content')

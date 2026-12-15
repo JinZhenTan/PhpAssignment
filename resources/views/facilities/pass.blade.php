@@ -1,3 +1,8 @@
+{{--
+    Module 4: Facility Booking
+    Author: Tan Jin Zhen (Member B)
+    Booking pass with the QR code for check-in.
+--}}
 @extends('layouts.app')
 @section('title', 'Booking pass')
 @section('content')

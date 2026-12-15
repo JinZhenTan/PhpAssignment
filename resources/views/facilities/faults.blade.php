@@ -1,3 +1,8 @@
+{{--
+    Module 3: Facility Management and Fault Reporting
+    Author: Tan Jin Zhen (Member B)
+    Fault reports: start the repair, close the facility, mark fixed.
+--}}
 @extends('layouts.app')
 @section('title', 'Fault reports')
 @section('content')

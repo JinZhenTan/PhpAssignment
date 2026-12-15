@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Artisan commands and schedule (shared by all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Clean-up jobs: booking no-shows (B), finished events (C), overdue loans (D).
+ */
+
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 

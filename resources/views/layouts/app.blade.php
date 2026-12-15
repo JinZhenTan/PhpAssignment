@@ -1,3 +1,8 @@
+{{--
+    Shared page layout (all members).
+    Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+    Top bar, left menu and content area for signed-in pages.
+--}}
 <!doctype html>
 <html lang="en">
 <head>

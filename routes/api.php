@@ -3,6 +3,7 @@
 /*
  * Web services between modules, prefix /api/v1 (IFA format, X-API-KEY required).
  * Each member adds their provider routes in their own group below.
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
  */
 
 use App\Http\Controllers\Api\BookingServiceController;

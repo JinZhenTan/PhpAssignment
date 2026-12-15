@@ -1,3 +1,8 @@
+{{--
+    Module 8: Equipment Loan and Return
+    Author: Ng Wei Hong (Member D)
+    Loan counter: hand over and take back equipment.
+--}}
 @extends('layouts.app')
 @section('title', 'Loan counter')
 @section('content')

@@ -1,3 +1,8 @@
+{{--
+    Overview pages (shared by all members).
+    Author: Ng Shao Kang (Member A)
+    Dashboard for staff and Student Affairs, with each member's figures.
+--}}
 @extends('layouts.app')
 @section('title', 'Dashboard')
 @section('content')

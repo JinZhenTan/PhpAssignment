@@ -1,3 +1,8 @@
+{{--
+    System settings (shared by all members).
+    Author: Ng Shao Kang (Member A)
+    Student Affairs edits booking, loan and club rules.
+--}}
 @extends('layouts.app')
 @section('title', 'System settings')
 @section('inline-errors', '1')

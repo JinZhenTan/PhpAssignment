@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    Student Affairs reviews applications to found a new club.
+--}}
 @extends('layouts.app')
 @section('title', 'Club applications')
 @section('content')

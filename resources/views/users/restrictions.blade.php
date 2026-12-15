@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Bans on students: create, view and lift.
+--}}
 @extends('layouts.app')
 @section('title', 'Bans')
 @section('content')

@@ -4,6 +4,7 @@
  * Shared: Member B (bookings) and Member C (events).
  * bookings.event_id and events.venue_booking_id point at each other, so the two
  * foreign keys are added after both tables exist.
+ * Author: Tan Jin Zhen (Member B), Tang Jun Ping (Member C)
  */
 
 use Illuminate\Database\Migrations\Migration;

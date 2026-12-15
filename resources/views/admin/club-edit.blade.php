@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    Student Affairs edits a club: advisor, status and details.
+--}}
 @extends('layouts.app')
 @section('title', $club->name)
 @section('content')

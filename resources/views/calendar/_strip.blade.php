@@ -1,4 +1,7 @@
-{{-- Next seven days at a glance, used on every dashboard. Needs $week (entries grouped by Y-m-d). --}}
+{{--
+    Calendar (shared feature).
+    Author: Tan Jin Zhen (Member B)
+--}}{{-- Next seven days at a glance, used on every dashboard. Needs $week (entries grouped by Y-m-d). --}}
 <x-panel title="Your next 7 days" flex="0 0 auto">
     <x-slot:link><a href="{{ route('calendar', ['view' => 'week']) }}">Open calendar</a></x-slot:link>
     <div class="strip">

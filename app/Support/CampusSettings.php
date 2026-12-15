@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * System settings (shared by all members).
+ * Author: Ng Shao Kang (Member A)
+ */
+
 namespace App\Support;
 
 use Illuminate\Support\Facades\Storage;

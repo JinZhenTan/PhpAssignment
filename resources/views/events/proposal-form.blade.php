@@ -1,3 +1,8 @@
+{{--
+    Module 5: Event Proposal and Approval
+    Author: Tang Jun Ping (Member C)
+    Committee proposes or edits an event, which also requests the venue.
+--}}
 @extends('layouts.app')
 @section('title', $event->exists ? 'Edit proposal' : 'New event proposal')
 @section('inline-errors', '1')

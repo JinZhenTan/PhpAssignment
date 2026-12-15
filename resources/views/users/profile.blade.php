@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    The signed-in user's profile and password.
+--}}
 @extends('layouts.app')
 @section('title', 'My profile')
 @section('inline-errors', '1')

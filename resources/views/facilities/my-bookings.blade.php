@@ -1,3 +1,8 @@
+{{--
+    Module 4: Facility Booking
+    Author: Tan Jin Zhen (Member B)
+    A student's bookings.
+--}}
 @extends('layouts.app')
 @section('title', 'My bookings')
 @section('content')

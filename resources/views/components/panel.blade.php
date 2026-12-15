@@ -1,4 +1,7 @@
-@props(['title' => null, 'flex' => '999 1 600px', 'maxw' => null, 'pad' => false])
+{{--
+    Shared UI component (all members).
+    Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+--}}@props(['title' => null, 'flex' => '999 1 600px', 'maxw' => null, 'pad' => false])
 <section {{ $attributes->merge(['class' => 'panel']) }} style="flex: {{ $flex }}; min-width: 0;@if ($maxw) max-width: {{ $maxw }}px;@endif overflow: hidden">
     @if ($title || isset($link))
         <div class="panel-head"><h2>{{ $title }}</h2>@isset($link){{ $link }}@endisset</div>

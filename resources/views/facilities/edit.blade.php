@@ -1,3 +1,8 @@
+{{--
+    Module 3: Facility Management and Fault Reporting
+    Author: Tan Jin Zhen (Member B)
+    Facility staff add or edit a facility.
+--}}
 @extends('layouts.app')
 @section('title', $facility->exists ? $facility->name : 'Add facility')
 @section('inline-errors', '1')

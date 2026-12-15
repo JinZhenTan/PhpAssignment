@@ -1,5 +1,10 @@
 <?php
 
+/*
+ * Shared web-service middleware (all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ */
+
 namespace App\Http\Middleware;
 
 use App\Support\ApiResponse;

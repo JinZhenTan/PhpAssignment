@@ -1,3 +1,8 @@
+{{--
+    Module 6: Event Registration, Attendance and Merit
+    Author: Tang Jun Ping (Member C)
+    Event details, registration and the waitlist.
+--}}
 @extends('layouts.app')
 @section('title', $event->title)
 @section('content')

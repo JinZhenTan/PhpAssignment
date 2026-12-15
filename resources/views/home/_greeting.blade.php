@@ -1,4 +1,8 @@
-@php
+{{--
+    Overview pages (shared by all members).
+    Author: Ng Shao Kang (Member A)
+    Greeting line at the top of each overview page.
+--}}@php
     $line = match ($user->role) {
         'student' => 'Student, '.$user->student?->identityLine(),
         'admin'   => 'Student Affairs administrator, '.$user->staff?->identityLine(),

@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Set a new password from a reset link.
+--}}
 @extends('layouts.auth')
 @section('title', 'Set a new password')
 @section('content')

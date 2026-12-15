@@ -1,3 +1,8 @@
+{{--
+    Module 7: Equipment Inventory and Status
+    Author: Ng Wei Hong (Member D)
+    Equipment inventory: types, tracked items, stock and status.
+--}}
 @extends('layouts.app')
 @section('title', 'Equipment inventory')
 @section('content')

@@ -1,3 +1,8 @@
+{{--
+    Module 2: Club Management
+    Author: Ng Shao Kang (Member A)
+    Committee positions and the president's handover.
+--}}
 @extends('layouts.app')
 @section('title', 'Positions and handover')
 @section('inline-errors', '1')

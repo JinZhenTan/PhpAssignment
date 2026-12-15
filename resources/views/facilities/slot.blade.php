@@ -1,3 +1,8 @@
+{{--
+    Module 4: Facility Booking
+    Author: Tan Jin Zhen (Member B)
+    Pick a day and time slot to book a facility.
+--}}
 @extends('layouts.app')
 @section('title', 'Book '.$facility->name)
 @section('content')

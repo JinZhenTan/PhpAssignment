@@ -1,3 +1,8 @@
+{{--
+    Module 6: Event Registration, Attendance and Merit
+    Author: Tang Jun Ping (Member C)
+    A student's event ticket with its QR code.
+--}}
 @extends('layouts.app')
 @section('title', 'Event ticket')
 @section('content')

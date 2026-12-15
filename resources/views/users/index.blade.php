@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Users and roles list.
+--}}
 @extends('layouts.app')
 @section('title', 'Users and roles')
 @section('content')

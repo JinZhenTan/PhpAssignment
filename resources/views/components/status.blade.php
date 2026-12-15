@@ -1,4 +1,7 @@
-{{-- Status word to a coloured badge, one mapping for the whole app. --}}
+{{--
+    Shared UI component (all members).
+    Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+--}}{{-- Status word to a coloured badge, one mapping for the whole app. --}}
 @props(['value'])
 @php
     $tone = match ($value) {

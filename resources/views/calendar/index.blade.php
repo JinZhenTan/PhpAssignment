@@ -1,3 +1,8 @@
+{{--
+    Calendar (shared feature).
+    Author: Tan Jin Zhen (Member B)
+    Month, week and list views of everything dated that the user can see.
+--}}
 @extends('layouts.app')
 @section('title', 'Calendar')
 @php

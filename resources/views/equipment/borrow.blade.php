@@ -1,3 +1,8 @@
+{{--
+    Module 8: Equipment Loan and Return
+    Author: Ng Wei Hong (Member D)
+    A student requests equipment to borrow.
+--}}
 @extends('layouts.app')
 @section('title', 'Borrow equipment')
 @section('content')

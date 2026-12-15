@@ -1,3 +1,8 @@
+{{--
+    Module 6: Event Registration, Attendance and Merit
+    Author: Tang Jun Ping (Member C)
+    Browse upcoming events.
+--}}
 @extends('layouts.app')
 @section('title', 'Events')
 @section('content')

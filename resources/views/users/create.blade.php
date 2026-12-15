@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Student Affairs adds a staff account.
+--}}
 @extends('layouts.app')
 @section('title', 'Add staff account')
 @section('content')

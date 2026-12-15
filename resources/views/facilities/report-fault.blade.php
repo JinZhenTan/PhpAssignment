@@ -1,3 +1,8 @@
+{{--
+    Module 3: Facility Management and Fault Reporting
+    Author: Tan Jin Zhen (Member B)
+    Anyone reports a fault in a facility.
+--}}
 @extends('layouts.app')
 @section('title', 'Report a fault')
 @section('inline-errors', '1')

@@ -1,3 +1,8 @@
+{{--
+    Module 1: User and Role Management
+    Author: Ng Shao Kang (Member A)
+    Forgot password: asks for the email to send a reset link to.
+--}}
 @extends('layouts.auth')
 @section('title', 'Forgot password')
 @section('content')

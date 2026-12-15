@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Shared security middleware (all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Drops list values from text fields in the address, so a hand-typed ?q[]=x cannot crash a page.
+ */
+
 namespace App\Http\Middleware;
 
 use Closure;

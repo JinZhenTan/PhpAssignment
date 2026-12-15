@@ -1,3 +1,8 @@
+{{--
+    Module 5: Event Proposal and Approval
+    Author: Tang Jun Ping (Member C)
+    A club's event proposals and their status.
+--}}
 @extends('layouts.app')
 @section('title', 'Event proposals')
 @section('content')
