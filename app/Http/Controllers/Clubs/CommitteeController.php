@@ -13,6 +13,7 @@ namespace App\Http\Controllers\Clubs;
 use App\Http\Controllers\Controller;
 use App\Models\ClubMembership;
 use App\Support\CampusSettings;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,7 @@ class CommitteeController extends Controller
         return view('committee.members', [
             'mine' => $mine, 'club' => $mine->club->load('advisor.user'), 'members' => $members,
             'pendingCount' => ClubMembership::where('club_id', $mine->club_id)->where('status', 'pending')->count(),
+            'canRemove' => in_array($mine->position, ['president', 'secretary'], true),
         ]);
     }
 
@@ -73,8 +75,30 @@ class CommitteeController extends Controller
         $membership->update($data['decision'] === 'approve'
             ? ['status' => 'approved', 'joined_at' => now()]
             : ['status' => 'rejected']);
+        $club = $mine->club;
+        $data['decision'] === 'approve'
+            ? Notify::user($membership->student_id, "Welcome to {$club->name}", "Your request to join {$club->name} was accepted.", 'clubs.show', [$club->id], 'good')
+            : Notify::user($membership->student_id, 'Join request not accepted', "{$club->name} did not accept your request to join.", 'clubs.show', [$club->id], 'bad');
 
         return back()->with('status', $membership->student->user->name.($data['decision'] === 'approve' ? ' is now a member.' : "'s request was turned down."));
+    }
+
+    /** The president or secretary removes an ordinary member. Committee members must be moved off their post first. */
+    public function remove(Request $request, ClubMembership $membership): RedirectResponse
+    {
+        $mine = $this->mine($request);
+        $this->ofMyClub($mine, $membership);
+        abort_unless(in_array($mine->position, ['president', 'secretary'], true), 403, 'Only the president or secretary removes members.');
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        if ($membership->status !== 'approved' || $membership->position !== 'member') {
+            return back()->withErrors(['member' => 'Only ordinary members can be removed. Change a committee member\'s position first.']);
+        }
+        $name = $membership->student->user->name;
+        $membership->delete();
+        Notify::user($membership->student_id, "Removed from {$mine->club->name}", "The committee removed you from {$mine->club->name}. Reason: {$data['reason']}", 'clubs.show', [$mine->club_id], 'bad');
+        Log::info('Club member removed', ['club' => $mine->club_id, 'student' => $membership->student_id, 'by' => $request->user()->id, 'reason' => $data['reason']]);
+
+        return back()->with('status', "{$name} was removed from the club.");
     }
 
     public function positions(Request $request): View
@@ -107,6 +131,7 @@ class CommitteeController extends Controller
             ClubMembership::where('club_id', $membership->club_id)->where('position', $data['position'])->update(['position' => 'member']);
             $membership->update(['position' => $data['position']]);
         });
+        Notify::user($membership->student_id, 'New committee position', "You are now {$data['position']} of {$mine->club->name}.", 'committee.members', [], 'good');
         Log::info('Club position changed', ['club' => $membership->club_id, 'membership' => $membership->id, 'position' => $data['position'], 'by' => $request->user()->id]);
 
         return back()->with('status', $membership->student->user->name.' is now '.$data['position'].'.');
@@ -134,6 +159,7 @@ class CommitteeController extends Controller
             $mine->update(['position' => 'member']);
             $next->update(['position' => 'president']);
         });
+        Notify::user($next->student_id, 'You are now president', "{$mine->student->user->name} handed the presidency of {$mine->club->name} to you.", 'committee.members', [], 'good');
         Log::info('Presidency handed over', ['club' => $mine->club_id, 'from' => $mine->student_id, 'to' => $next->student_id, 'reason' => $data['reason']]);
 
         return redirect()->route('clubs.mine')->with('status', $next->student->user->name.' is now president of '.$mine->club->name.'. You are an ordinary member.');

@@ -6,10 +6,11 @@
  * Every module's pages, each guarded by the roles that may use it.
  */
 
+use App\Http\Controllers\Admin\ServiceMonitorController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Clubs\ClubAdminController;
 use App\Http\Controllers\Clubs\ClubController;
 use App\Http\Controllers\Clubs\CommitteeController;
@@ -22,6 +23,8 @@ use App\Http\Controllers\Facilities\BookingController;
 use App\Http\Controllers\Facilities\FacilityAdminController;
 use App\Http\Controllers\Facilities\FaultController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Users\ProfileController;
 use App\Http\Controllers\Users\RestrictionController;
@@ -46,6 +49,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('/calendar/export', [CalendarController::class, 'export'])->middleware('throttle:20,1')->name('calendar.export');
+    Route::get('/clubs/{club}', [ClubController::class, 'show'])->whereNumber('club')->name('clubs.show');
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('role:admin,facility')->name('reports.index');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('/notifications/{id}', [NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
 
     // Member A, Module 1: users and bans (Student Affairs admin)
     Route::middleware('role:admin')->group(function () {
@@ -58,6 +66,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/bans', [RestrictionController::class, 'index'])->name('restrictions.index');
         Route::post('/bans', [RestrictionController::class, 'store'])->name('restrictions.store');
         Route::post('/bans/{restriction}/lift', [RestrictionController::class, 'lift'])->name('restrictions.lift');
+        Route::get('/services', [ServiceMonitorController::class, 'index'])->name('services.index');
+        Route::post('/services/check', [ServiceMonitorController::class, 'check'])->middleware('throttle:6,1')->name('services.check');
         Route::get('/settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
     });
@@ -78,6 +88,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/positions', [CommitteeController::class, 'positions'])->name('committee.positions');
         Route::post('/positions/{membership}', [CommitteeController::class, 'changePosition'])->name('committee.position');
         Route::post('/handover', [CommitteeController::class, 'handover'])->name('committee.handover');
+        Route::post('/members/{membership}/remove', [CommitteeController::class, 'remove'])->name('committee.remove');
     });
     Route::middleware('role:admin')->group(function () {
         Route::get('/club-applications', [ClubAdminController::class, 'applications'])->name('club-applications.index');
@@ -131,6 +142,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/proposals/{event}/edit', [ProposalController::class, 'edit'])->name('proposals.edit');
         Route::put('/proposals/{event}', [ProposalController::class, 'update'])->name('proposals.update');
         Route::delete('/proposals/{event}', [ProposalController::class, 'destroy'])->name('proposals.destroy');
+        Route::get('/proposals/{event}/attendees', [ProposalController::class, 'attendees'])->name('proposals.attendees');
+        Route::post('/proposals/{event}/cancel', [ProposalController::class, 'cancel'])->name('proposals.cancel');
         Route::get('/scanner', [ProposalController::class, 'scanner'])->name('attendance.scanner');
         Route::post('/scanner/{registration}', [ProposalController::class, 'markAttended'])->name('attendance.mark');
     });

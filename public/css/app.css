@@ -129,3 +129,28 @@ a.wk-item:hover{text-decoration:none;background:#EEF1F4}
  .cal-day .chip{font-size:0;padding:0;height:6px;border-left-width:0;background:var(--c)}
  .cal-day .more{display:none}
 }
+
+/* Notifications: bell count and the list */
+.bell-count{position:absolute;top:1px;right:-1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#CF222E;color:#FFFFFF;font-size:10px;font-weight:600;line-height:16px;text-align:center}
+.notice-list{list-style:none;margin:0;padding:0}
+.notice{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-bottom:1px solid #EEF0F2}
+.notice:last-child{border-bottom:0}
+.notice-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;background:transparent;flex-shrink:0}
+.notice.is-unread .notice-dot.tone-info{background:#154C9E}
+.notice.is-unread .notice-dot.tone-good{background:#1A7F37}
+.notice.is-unread .notice-dot.tone-bad{background:#CF222E}
+.notice-body{flex:1;display:flex;flex-direction:column;gap:2px;color:#1F2328;min-width:0}
+.notice-body:hover{text-decoration:none}.notice-body:hover b{text-decoration:underline}
+.notice-body b{font-weight:400}.notice.is-unread .notice-body b{font-weight:600}
+.notice-body span{color:#57606A;font-size:13px}
+.notice time{font-size:12px;white-space:nowrap}
+/* Number tiles (attendees, reports, services) and plain lists */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.tile{padding:16px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:26px;font-weight:600;line-height:1.2}
+.tile small{font-size:13px;color:#57606A}
+.plain-list{list-style:none;margin:0;padding:0}
+.plain-list li{padding:10px 16px;border-bottom:1px solid #EAEEF2;display:flex;justify-content:space-between;gap:12px}
+.plain-list li:last-child{border-bottom:0}
+.bar{height:8px;background:#EAEEF2;border-radius:4px;overflow:hidden;min-width:80px}
+.bar span{display:block;height:100%;background:#154C9E}

@@ -27,6 +27,7 @@ class WaitlistPromotionObserver implements SplObserver
         $next = Registration::with('student.user')->where('event_id', $event->id)->where('status', 'waitlisted')->orderBy('registered_at')->orderBy('id')->first();
         if ($next) {
             $next->update(['status' => 'registered']);
+            $activity->promoted = $next;
             $activity->outcomes[] = $next->student->user->name.' moved from the waitlist into the free place.';
         }
     }

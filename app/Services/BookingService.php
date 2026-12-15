@@ -14,6 +14,7 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\User;
 use App\Support\CampusSettings;
+use App\Support\Notify;
 use App\Support\ServiceClient;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -95,12 +96,21 @@ class BookingService
     public function closeFacility(Facility $facility, string $reason): int
     {
         $ids = array_merge([$facility->id], $facility->children()->pluck('id')->all());
-        $future = Booking::with('event')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
+        $future = Booking::with('event.club', 'facility')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
         $future->each(fn ($b) => $b->cancelByStaff());
-        $future->pluck('event')->filter(fn ($e) => $e && in_array($e->status, ['pending', 'approved'], true))
-            ->each(fn ($e) => $e->update(['status' => 'cancelled', 'rejection_reason' => $reason]));
+        $future->where('booking_type', 'personal')->each(fn ($b) => self::tellBumped($b, $reason));
+        $events = app(EventService::class);
+        $future->pluck('event')->filter()->each(fn ($e) => $events->cancelEvent($e, $reason));
 
         return $future->count();
+    }
+
+    /** A student whose booking staff had to cancel hears why, and that it is not held against them. */
+    public static function tellBumped(Booking $booking, string $reason): void
+    {
+        Notify::user($booking->student_id, 'Booking cancelled',
+            "{$booking->facility->name} on {$booking->start_datetime->format('j M H:i')} was cancelled: ".rtrim($reason, '.').'. It does not count as a no-show.',
+            'bookings.mine', [], 'bad');
     }
 
     /**
@@ -110,11 +120,14 @@ class BookingService
     public function sweepNoShows(): int
     {
         $window = CampusSettings::rule('checkin_window_minutes');
-        $late = Booking::where('status', 'confirmed')->where('booking_type', 'personal')
+        $late = Booking::with('facility')->where('status', 'confirmed')->where('booking_type', 'personal')
             ->where('start_datetime', '<', now()->subMinutes($window))->get();
 
         foreach ($late as $booking) {
             $booking->markNoShow();
+            Notify::user($booking->student_id, 'Marked as no-show',
+                "You did not check in at {$booking->facility->name} on {$booking->start_datetime->format('j M H:i')}. Repeated no-shows stop booking for a while.",
+                'bookings.mine', [], 'bad');
             $count = Booking::where('student_id', $booking->student_id)->where('status', 'no_show')
                 ->where('start_datetime', '>=', now()->subDays(CampusSettings::rule('noshow_period_days')))->count();
             if ($count >= CampusSettings::rule('noshow_limit')) {

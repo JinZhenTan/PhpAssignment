@@ -51,15 +51,18 @@ class RestrictionController extends Controller
             'user_id' => $data['user_id'], 'type' => $data['type'], 'status' => 'active',
             'reason' => $data['reason'].' (by '.$request->user()->name.')',
             'start_date' => now()->toDateString(), 'end_date' => now()->addDays((int) $data['days'])->toDateString(),
-        ]);
+        ])->tellStudent();
 
-        return back()->with('status', 'Ban added.');
+        return back()->with('status', 'Ban added. The student is notified.');
     }
 
     public function lift(Request $request, Restriction $restriction): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        // Only a ban still in force can be lifted; an ended one keeps its real end date.
+        abort_unless(Restriction::current()->whereKey($restriction->id)->exists(), 409, 'This ban has already ended.');
         $restriction->update(['status' => 'lifted', 'end_date' => now()->toDateString()]);
+        $restriction->tellStudent(lifted: true);
         Log::info('Ban lifted', ['restriction' => $restriction->id, 'by' => $request->user()->id, 'reason' => $data['reason']]);
 
         return back()->with('status', 'Ban lifted. The reason is logged.');

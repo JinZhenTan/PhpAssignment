@@ -14,6 +14,7 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\FaultReport;
 use App\Services\BookingService;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,7 @@ class FaultController extends Controller
         abort_if($fault->status === 'resolved', 409);
         DB::transaction(function () use ($fault) {
             $fault->update(['status' => 'resolved', 'resolved_at' => now()]);
+            Notify::user($fault->reported_by, 'Fault fixed', "The fault you reported at {$fault->facility->name} is fixed. Thank you for reporting it.", 'faults.create', [], 'good');
             $stillOpen = FaultReport::where('facility_id', $fault->facility_id)->where('status', 'in_progress')->exists();
             if ($fault->facility->status === 'under_maintenance' && ! $stillOpen) {
                 $fault->facility->update(['status' => 'available']);

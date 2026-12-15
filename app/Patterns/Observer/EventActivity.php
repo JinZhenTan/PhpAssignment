@@ -3,12 +3,13 @@
 /*
  * Module 6: Event Registration, Attendance and Merit
  * Author: Tang Jun Ping (Member C)
- * Observer pattern, subject side. Registration and attendance changes are
- * announced here; observers react without the controllers knowing about them.
+ * Observer pattern, subject side. Registration, attendance and cancellation changes
+ * are announced here; observers react without the controllers knowing about them.
  */
 
 namespace App\Patterns\Observer;
 
+use App\Models\Registration;
 use SplObjectStorage;
 use SplObserver;
 use SplSubject;
@@ -17,13 +18,17 @@ class EventActivity implements SplSubject
 {
     public const ATTENDANCE_RECORDED = 'attendance.recorded';
     public const REGISTRATION_CANCELLED = 'registration.cancelled';
+    public const EVENT_CANCELLED = 'event.cancelled';
 
     private SplObjectStorage $observers;
 
     public string $what = '';
 
-    /** The Attendance or Registration the announcement is about. */
+    /** The Attendance, Registration or Event the announcement is about. */
     public mixed $subject = null;
+
+    /** Set by WaitlistPromotionObserver when a waitlisted student took the free place. */
+    public ?Registration $promoted = null;
 
     /** What observers did, shown back to the person who triggered it. */
     public array $outcomes = [];
@@ -39,6 +44,7 @@ class EventActivity implements SplSubject
         $s = new self();
         $s->attach(new MeritAwardObserver());
         $s->attach(new WaitlistPromotionObserver());
+        $s->attach(new ParticipantNoticeObserver()); // after the two above, so it can tell students what they did
         $s->attach(new ActivityLogObserver());
 
         return $s;
@@ -59,6 +65,7 @@ class EventActivity implements SplSubject
         $this->what = $what;
         $this->subject = $subject;
         $this->outcomes = [];
+        $this->promoted = null;
         $this->notify();
 
         return $this->outcomes;

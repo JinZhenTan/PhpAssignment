@@ -7,6 +7,7 @@
 
 namespace App\Models;
 
+use App\Support\Notify;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,5 +29,17 @@ class Restriction extends Model
     {
         return $query->where('status', 'active')
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', now()->toDateString()));
+    }
+
+    /** Tells the student about this ban, or that it was lifted. */
+    public function tellStudent(bool $lifted = false): void
+    {
+        $booking = $this->type === 'booking_ban';
+        $what = $booking ? 'book facilities' : 'borrow equipment';
+        $route = $booking ? 'bookings.mine' : 'loans.mine';
+        $lifted
+            ? Notify::user($this->user_id, 'Ban lifted', "You can {$what} again.", $route, [], 'good')
+            : Notify::user($this->user_id, $booking ? 'Booking is stopped' : 'Borrowing is stopped',
+                "You cannot {$what} until {$this->end_date->format('j M Y')}. Reason: {$this->reason}", $route, [], 'bad');
     }
 }

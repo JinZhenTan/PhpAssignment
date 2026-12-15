@@ -7,7 +7,7 @@
 @section('title', 'Users and roles')
 @section('content')
     <x-page-head title="Users and roles" sub="Names and IDs come from university records. Deactivating is blocked while a user is president or has equipment out.">
-        <x-slot:actions><a class="btn btn-primary" href="{{ route('users.create') }}"><x-icon name="plus" />Add staff account</a></x-slot:actions>
+        <x-slot:actions><a class="btn" href="{{ route('users.index', request()->only('q', 'role', 'status') + ['format' => 'csv']) }}"><x-icon name="download" />Export CSV</a><a class="btn btn-primary" href="{{ route('users.create') }}"><x-icon name="plus" />Add staff account</a></x-slot:actions>
     </x-page-head>
     <x-panel>
         <x-slot:toolbar>

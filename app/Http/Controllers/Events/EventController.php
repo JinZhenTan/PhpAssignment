@@ -23,6 +23,8 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
+    public const CATEGORIES = ['sports' => 'Sports', 'academic' => 'Academic', 'cultural' => 'Cultural', 'community' => 'Community'];
+
     public function __construct(private EventService $events) {}
 
     public function index(Request $request): View
@@ -31,8 +33,12 @@ class EventController extends Controller
         $tab = in_array($request->query('tab'), ['registered', 'past'], true) ? $request->query('tab') : 'open';
         $me = $request->user()->id;
 
+        $category = array_key_exists((string) $request->query('category'), self::CATEGORIES) ? $request->query('category') : null;
+        $search = trim((string) $request->query('q', ''));
         $query = Event::with(['club', 'venueBooking.facility'])
-            ->withCount(['registrations as taken' => fn ($q) => $q->where('status', 'registered'), 'registrations as waiting' => fn ($q) => $q->where('status', 'waitlisted')]);
+            ->withCount(['registrations as taken' => fn ($q) => $q->where('status', 'registered'), 'registrations as waiting' => fn ($q) => $q->where('status', 'waitlisted')])
+            ->when($category, fn ($q) => $q->where('category', $category))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$search.'%')->orWhereHas('club', fn ($c) => $c->where('name', 'like', '%'.$search.'%'))));
         $events = match ($tab) {
             'open'       => $query->where('status', 'approved')->where('start_datetime', '>', now())
                 ->whereHas('venueBooking', fn ($q) => $q->where('status', 'confirmed'))->orderBy('start_datetime')->get(),
@@ -43,19 +49,21 @@ class EventController extends Controller
         $mine = Registration::where('student_id', $me)->whereIn('event_id', $events->pluck('id'))->get()->keyBy('event_id');
         $registeredCount = Registration::where('student_id', $me)->whereIn('status', ['registered', 'waitlisted'])->whereHas('event', fn ($q) => $q->where('status', 'approved'))->count();
 
-        return view('events.index', compact('tab', 'events', 'mine', 'registeredCount'));
+        return view('events.index', compact('tab', 'events', 'mine', 'registeredCount', 'category', 'search') + ['categories' => self::CATEGORIES]);
     }
 
     public function show(Request $request, Event $event): View
     {
-        abort_unless(in_array($event->status, ['approved', 'completed'], true), 404);
+        $mine = Registration::where('event_id', $event->id)->where('student_id', $request->user()->id)->first();
+        // A called-off event stays visible to the students who had a place, so the notice they got leads somewhere.
+        abort_unless(in_array($event->status, ['approved', 'completed'], true) || ($event->status === 'cancelled' && $mine), 404);
         $event->load('club', 'venueBooking.facility')->loadCount(['registrations as taken' => fn ($q) => $q->where('status', 'registered')]);
         $venue = $this->events->venueBooking($event);
 
         return view('events.show', [
             'event' => $event, 'venue' => $venue,
-            'blocker' => $this->events->registrationBlocker($event, $venue),
-            'mine' => Registration::where('event_id', $event->id)->where('student_id', $request->user()->id)->first(),
+            'blocker' => $event->status === 'cancelled' ? 'This event is cancelled.' : $this->events->registrationBlocker($event, $venue),
+            'mine' => $mine,
             'contact' => $event->club->president()?->student->user->name,
         ]);
     }

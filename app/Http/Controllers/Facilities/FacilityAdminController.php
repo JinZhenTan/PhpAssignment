@@ -14,7 +14,9 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Patterns\State\InvalidBookingTransition;
 use App\Services\BookingService;
+use App\Services\EventService;
 use App\Support\CampusSettings;
+use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -152,9 +154,9 @@ class FacilityAdminController extends Controller
             $moved = DB::transaction(function () use ($booking, $data, $request) {
                 if ($data['decision'] === 'reject') {
                     $booking->reject($request->user()->id);
-                    // No venue means no event: tell the club through the proposal's status and reason.
-                    if ($booking->event && in_array($booking->event->status, ['pending', 'approved'], true)) {
-                        $booking->event->update(['status' => 'rejected', 'rejection_reason' => 'Facilities could not give this event the venue. Propose another venue or time.']);
+                    // No venue means no event: the club hears why through the proposal and a notification.
+                    if ($booking->event) {
+                        app(EventService::class)->cancelEvent($booking->event, 'Facilities could not give this event the venue. Propose another venue or time.', 'rejected');
                     }
 
                     return 0;
@@ -167,6 +169,12 @@ class FacilityAdminController extends Controller
                 $students = $clashes->where('booking_type', 'personal');
                 $students->each(fn ($b) => $b->cancelByStaff());
                 $booking->approve($request->user()->id);
+                $title = $booking->event?->title ?? 'a club event';
+                $students->each(fn ($b) => BookingService::tellBumped($b, "the venue was given to {$title}"));
+                if ($booking->event) {
+                    Notify::committee($booking->event->club, 'Venue confirmed',
+                        "{$booking->facility->name} is confirmed for {$title} on {$booking->start_datetime->format('j M H:i')}.", 'proposals.index', [], 'good');
+                }
 
                 return $students->count();
             });

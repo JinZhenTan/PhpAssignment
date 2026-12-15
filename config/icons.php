@@ -26,6 +26,8 @@ return [
     'chev' => '<path d="m9 6 6 6-6 6"/>',
     'more' => '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     'filter' => '<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
+    'chart' => '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+    'plug' => '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
     'download' => '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
     'pin' => '<path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
     'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',

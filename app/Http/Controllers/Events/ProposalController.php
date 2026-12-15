@@ -15,11 +15,15 @@ use App\Models\Facility;
 use App\Models\Registration;
 use App\Services\EventService;
 use App\Support\CampusSettings;
+use App\Support\Csv;
+use App\Support\Notify;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProposalController extends Controller
 {
@@ -136,6 +140,36 @@ class ProposalController extends Controller
         return redirect()->route('proposals.index')->with('status', 'Submitted. The advisor reviews the event and Facilities reviews the venue.');
     }
 
+    /** Who registered, who is waiting and who came. ?format=csv downloads the same list. */
+    public function attendees(Request $request, Event $event): View|StreamedResponse
+    {
+        $this->ownEvent($request, $event);
+        $list = Registration::with(['student.user', 'attendance'])->where('event_id', $event->id)
+            ->orderByRaw("FIELD(status, 'registered', 'waitlisted', 'cancelled')")->orderBy('registered_at')->get();
+        if ($request->query('format') === 'csv') {
+            return Csv::download(Str::slug($event->title).'-attendees.csv',
+                ['Name', 'Student ID', 'Programme', 'Status', 'Registered at', 'Checked in at'],
+                $list->map(fn ($r) => [$r->student->user->name, $r->student->student_no, $r->student->programme, $r->status,
+                    $r->registered_at?->format('Y-m-d H:i'), $r->attendance?->check_in_time?->format('Y-m-d H:i')]));
+        }
+
+        return view('events.attendees', ['event' => $event->load('venueBooking.facility'), 'list' => $list]);
+    }
+
+    /** The president or secretary calls off their own event; everyone with a place is told. */
+    public function cancel(Request $request, Event $event): RedirectResponse
+    {
+        $this->ownEvent($request, $event);
+        abort_unless($this->events->canPropose($request->user(), $event->club_id), 403, 'Only the president or secretary cancels events.');
+        $data = $request->validate(['reason' => ['required', 'string', 'max:200']]);
+        if (! in_array($event->status, ['pending', 'approved'], true) || $event->start_datetime->isPast()) {
+            return back()->withErrors(['event' => 'Only a pending or approved event that has not started can be cancelled.']);
+        }
+        $outcomes = $this->events->cancelEvent($event, 'Cancelled by '.$event->club->name.': '.$data['reason'], 'cancelled', false);
+
+        return back()->with('status', $event->title.' is cancelled and its venue is released. '.implode(' ', $outcomes));
+    }
+
     public function destroy(Request $request, Event $event): RedirectResponse
     {
         $this->ownEvent($request, $event);
@@ -185,12 +219,14 @@ class ProposalController extends Controller
         if ($data['decision'] === 'approve' && $venue && in_array($venue->status, ['rejected', 'cancelled'], true)) {
             return back()->withErrors(['decision' => 'Facilities did not give this event a venue, so it cannot be approved.']);
         }
-        $event->update($data['decision'] === 'approve'
-            ? ['status' => 'approved', 'approved_by' => $request->user()->id, 'rejection_reason' => null]
-            : ['status' => 'rejected', 'approved_by' => $request->user()->id, 'rejection_reason' => $data['comment']]);
-        // A rejected event no longer needs its venue: free the slot for students and other clubs.
-        if ($data['decision'] === 'reject' && $venue && in_array($venue->status, ['pending', 'confirmed'], true)) {
-            $venue->cancelByStaff();
+        if ($data['decision'] === 'approve') {
+            $event->update(['status' => 'approved', 'approved_by' => $request->user()->id, 'rejection_reason' => null]);
+            Notify::committee($event->club, 'Proposal approved',
+                "{$event->title} is approved.".($venue?->status === 'confirmed' ? ' Students can register now.' : ' Students can register once Facilities confirms the venue.'), 'proposals.index', [], 'good');
+        } else {
+            // A rejected event no longer needs its venue: cancelEvent frees the slot and tells the committee.
+            $event->update(['approved_by' => $request->user()->id]);
+            $this->events->cancelEvent($event, $data['comment'], 'rejected');
         }
         Log::info('Event proposal decided', ['event' => $event->id, 'decision' => $data['decision'], 'by' => $request->user()->id]);
 

@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ClubMembership;
 use App\Models\User;
 use App\Patterns\FactoryMethod\UserProfileFactory;
+use App\Support\Csv;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,12 +22,13 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password as PasswordBroker;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UserAdminController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|StreamedResponse
     {
-        $users = User::with(['student', 'staff'])
+        $query = User::with(['student', 'staff'])
             ->when($request->filled('q'), function ($q) use ($request) {
                 $term = '%'.$request->string('q').'%';
                 $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhere('email', 'like', $term)
@@ -35,7 +37,14 @@ class UserAdminController extends Controller
             })
             ->when(in_array($request->role, ['student', 'staff', 'admin'], true), fn ($q) => $q->where('role', $request->role))
             ->when(in_array($request->status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->status))
-            ->orderBy('name')->paginate(12)->withQueryString();
+            ->orderBy('name');
+        if ($request->query('format') === 'csv') {
+            // Same filters as the list; passwords and tokens are never exported.
+            return Csv::download('users-'.now()->format('Ymd').'.csv', ['Name', 'Email', 'Role', 'Status', 'Student or staff ID', 'Programme or department', 'Year', 'Phone', 'Created'],
+                $query->get()->map(fn ($u) => [$u->name, $u->email, $u->role, $u->status, $u->student?->student_no ?? $u->staff?->staff_no,
+                    $u->student?->programme ?? $u->staff?->department, $u->student?->year_of_study, $u->phone, $u->created_at?->format('Y-m-d')]));
+        }
+        $users = $query->paginate(12)->withQueryString();
 
         return view('users.index', compact('users'));
     }

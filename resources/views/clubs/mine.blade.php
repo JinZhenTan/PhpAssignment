@@ -23,7 +23,7 @@
             <tbody>
             @forelse ($memberships as $m)
                 <tr>
-                    <td><b style="font-weight: 600">{{ $m->club->name }}</b><br><span class="muted" style="font-size: 13px">{{ $m->club->members()->count() }} members</span></td>
+                    <td><a href="{{ route('clubs.show', $m->club) }}"><b style="font-weight: 600">{{ $m->club->name }}</b></a><br><span class="muted" style="font-size: 13px">{{ $m->club->members()->count() }} members</span></td>
                     <td>@if ($m->status === 'pending')<x-badge tone="warn">Pending approval</x-badge>@else{{ ucfirst($m->position) }}@endif</td>
                     <td>{{ $m->status === 'pending' ? 'Requested '.$m->created_at->format('j M') : $m->joined_at?->format('M Y') }}</td>
                     <td>{{ $m->club->advisor?->user->name ?? 'None' }}</td>
@@ -33,7 +33,7 @@
                         @elseif ($m->position !== 'member')
                             <a class="btn btn-sm" href="{{ route('committee.members') }}">Manage</a>
                         @else
-                            <form method="post" action="{{ route('clubs.leave', $m->club) }}" onsubmit="return confirm('Leave {{ e($m->club->name) }}?')">@csrf<button class="btn btn-sm" type="submit">Leave club</button></form>
+                            <form method="post" action="{{ route('clubs.leave', $m->club) }}" onsubmit="return confirm(@js('Leave '.$m->club->name.'?'))">@csrf<button class="btn btn-sm" type="submit">Leave club</button></form>
                         @endif
                     </td>
                 </tr>
@@ -56,7 +56,7 @@
             <tbody>
             @forelse ($clubs as $c)
                 <tr>
-                    <td><b style="font-weight: 600">{{ $c->name }}</b><br><span class="muted" style="font-size: 13px">{{ $c->description }}</span></td>
+                    <td><a href="{{ route('clubs.show', $c) }}"><b style="font-weight: 600">{{ $c->name }}</b></a><br><span class="muted" style="font-size: 13px">{{ $c->description }}</span></td>
                     <td>{{ $c->members_count }}</td>
                     <td>{{ $c->advisor?->user->name ?? 'None' }}</td>
                     <td style="text-align: right">

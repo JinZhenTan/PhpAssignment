@@ -88,6 +88,7 @@ class UserServiceController extends Controller
             'end_date'   => now()->addDays($days)->toDateString(),
             'status'     => 'active',
         ]);
+        $ban->tellStudent();
 
         return ApiResponse::success(['restrictionId' => $ban->id, 'endDate' => $ban->end_date->toDateString()]);
     }

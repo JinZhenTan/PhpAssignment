@@ -7,9 +7,10 @@
 @section('title', $event->title)
 @section('content')
     <x-page-head :title="$event->title" :crumbs="['Events' => route('events.index'), $event->title => '#']" :sub="'Organised by '.$event->club->name">
-        <x-slot:actions><x-cal-link :date="$event->start_datetime->toDateString()" label="See that day" /></x-slot:actions>
+        <x-slot:actions><a class="btn" href="{{ route('clubs.show', $event->club) }}"><x-icon name="club" />About the club</a><x-cal-link :date="$event->start_datetime->toDateString()" label="See that day" /></x-slot:actions>
     </x-page-head>
     @error('event')<x-note tone="bad">{{ $message }}</x-note>@enderror
+    @if ($event->status === 'cancelled')<x-note tone="bad">This event is cancelled. {{ $event->rejection_reason }}</x-note>@endif
     <div class="row">
         <x-panel title="About this event" :pad="true">
             <p style="margin: 0; white-space: pre-line">{{ $event->description }}</p>

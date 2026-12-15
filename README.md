@@ -91,13 +91,24 @@ Every file has an `Author:` line in its header comment. Shared files name all fo
 | C | `Events/*`, `Api/EventServiceController` | `Event`, `Registration`, `Attendance`, `MeritRecord` | `app/Patterns/Observer/` | `Services/EventService`; views `events/` |
 | D | `Equipment/*`, `Api/LoanServiceController` | `Equipment`, `EquipmentItem`, `EquipmentLoan`, `LoanLine` | `app/Patterns/Strategy/` | `Services/LoanService`, middleware `SecurityHeaders`; views `equipment/` |
 
-Shared by everyone: `routes/`, `bootstrap/app.php`, `config/campus.php`, `app/Support/ApiResponse.php`, `app/Support/ServiceClient.php`, `app/Http/Middleware/VerifyApiKey.php`, layouts and UI components.
+Shared by everyone: `routes/`, `bootstrap/app.php`, `config/campus.php`, `app/Support/ApiResponse.php`, `app/Support/ServiceClient.php`, `app/Http/Middleware/VerifyApiKey.php`, layouts and UI components, and the features below.
+
+## Shared features
+
+| Feature | Who uses it | Code |
+|---|---|---|
+| Notifications: the bell in the top bar counts unread notices about bookings, events, clubs, loans and bans | Everyone | `NotificationController`, `Support/Notify`, `Notifications/CampusNotice`, views `notifications/` |
+| Reports: facility use and no-shows, events and attendance, equipment loans, fault fixing and clubs, for any period, each with a CSV download | Student Affairs, Facilities staff | `ReportController`, views `reports/` |
+| Web services monitor: calls, S/F/E answers and recent requestIDs for the 11 services, and a live check | Student Affairs | `Admin/ServiceMonitorController`, views `admin/services/` |
+| CSV exports of users and event attendees, with spreadsheet formula injection blocked | Student Affairs, club committees | `Support/Csv` |
+
+The Observer pattern (Member C) also tells students what an event change means for them: `ParticipantNoticeObserver` sends the merit earned at check-in, a place freed from the waitlist, and a cancelled event to everyone who had a place. Every cancellation, whoever makes it, goes through `EventService::cancelEvent()`.
 
 ## Web services
 
 The 11 services are listed in [docs/ifa/README.md](docs/ifa/README.md). There is one file per service with its Interface Agreement table, request and response fields, a real example and the code that calls it.
 
-Each call goes over real HTTP through Apache to `SERVICE_BASE_URL`, carries the `X-API-KEY` header, `requestID` and `timeStamp`, and gets back `status` (S, F or E), `timeStamp` and the same `requestID`. Both sides log every call to `storage/logs/services.log`.
+Each call goes over real HTTP through Apache to `SERVICE_BASE_URL`, carries the `X-API-KEY` header, `requestID` and `timeStamp`, and gets back `status` (S, F or E), `timeStamp` and the same `requestID`. Both sides log every call to `storage/logs/services-<date>.log`. Student Affairs can read the traffic under System, Web services.
 
 ## Design patterns
 
@@ -105,8 +116,8 @@ Class diagrams of the four patterns, drawn from the code as it is, are in [docs/
 
 ## Database
 
-17 tables: `users`, `students`, `staff`, `restrictions`, `clubs`, `club_memberships`, `facilities`, `bookings`, `fault_reports`, `events`, `registrations`, `attendances`, `merit_records`, `equipment`, `equipment_items`, `equipment_loans`, `loan_lines`.
+17 application tables: `users`, `students`, `staff`, `restrictions`, `clubs`, `club_memberships`, `facilities`, `bookings`, `fault_reports`, `events`, `registrations`, `attendances`, `merit_records`, `equipment`, `equipment_items`, `equipment_loans`, `loan_lines`. Laravel also keeps `sessions`, `cache`, `jobs`, `password_reset_tokens` and `notifications`.
 
 - Migrations: `database/migrations/`, one file per member.
 - Seeders: `database/seeders/`, which replay real lifecycles in date order.
-- SQL scripts: `database/sql/`, for import into MySQL 8 or MariaDB.
+- SQL scripts: `database/sql/`, for import into MySQL 8 or MariaDB. `01_create_tables.sql` creates all 26 tables (the 17 above and Laravel's own), and `02_seed_data.sql` fills them and records the migrations as run.

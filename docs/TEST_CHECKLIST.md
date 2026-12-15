@@ -146,3 +146,30 @@ Base URL: `http://localhost/CampusHub/public/api/v1`
 - [ ] As siti.nurhaliza, expect every facility booking, equipment due back and open fault reports.
 - [ ] As rachel.ooi, expect pending proposals from every club and ban end dates as well.
 - [ ] On every dashboard, expect a "Your next 7 days" strip that links into the calendar.
+
+## Notifications (every role)
+
+- [ ] As tan.meiling, cancel Beginner Badminton Clinic from Event proposals with a reason. Sign in as a student who registered. Expect a red "is cancelled" notice with the reason, and the event page showing it is cancelled.
+- [ ] Register for a full event (waitlist), then cancel a registered place as another student. Expect the waitlisted student to get "You have a place".
+- [ ] Scan a ticket at the door. Expect the student to get "Attendance recorded" with the merit points.
+- [ ] As rachel.ooi, add a ban, then lift it. Expect the student to get both notices.
+- [ ] As siti.nurhaliza, mark a fault fixed. Expect the student who reported it to be told.
+- [ ] Open a notice. Expect it to go to the page it is about and to stop counting on the bell. Press Mark all as read.
+
+## Clubs and events (new functions)
+
+- [ ] As aiman.rahman, open My clubs and click a club name. Expect its page with committee, advisor, members and events, and Ask to join.
+- [ ] On Events, search "badminton" and pick a category. Expect only matching events. Press Clear.
+- [ ] As tan.meiling (president), remove an ordinary member with a reason. Expect the student to be told. Committee members have no Remove button.
+- [ ] As tan.meiling, open Attendees for an approved or held event and download the CSV.
+
+## Reports and web services
+
+- [ ] As siti.nurhaliza, open Reports. Expect facilities, equipment and faults for the last 30 days. Change the dates and download each CSV.
+- [ ] As rachel.ooi, open Reports. Expect events and clubs as well.
+- [ ] As rachel.ooi, open Web services. Expect calls per service with S, F and E counts. Press Check services now. Expect the 9 read services to answer S.
+- [ ] As rachel.ooi, export Users and roles to CSV. Expect no passwords in the file.
+
+## Security of accounts
+
+- [ ] Sign in as the same user in two browsers. Change the password in one. Expect the other to be signed out.

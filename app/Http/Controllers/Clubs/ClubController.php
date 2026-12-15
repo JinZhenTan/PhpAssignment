@@ -12,6 +12,7 @@ namespace App\Http\Controllers\Clubs;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\ClubMembership;
+use App\Models\Event;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\User;
@@ -42,6 +43,29 @@ class ClubController extends Controller
             ->whereHas('club', fn ($q) => $q->whereIn('status', ['pending', 'rejected']))->latest()->first();
 
         return view('clubs.mine', compact('memberships', 'clubs', 'rejected', 'application'));
+    }
+
+    /** A club's own page: what it does, who runs it, and its events. Anyone signed in can look. */
+    public function show(Request $request, Club $club): View
+    {
+        $me = $request->user();
+        abort_unless(in_array($club->status, ['approved', 'inactive'], true) || $me->role === 'admin', 404);
+        $membership = $me->role === 'student' ? ClubMembership::where('club_id', $club->id)->where('student_id', $me->id)->first() : null;
+        $retry = CampusSettings::rule('join_retry_days');
+
+        return view('clubs.show', [
+            'me'         => $me,
+            'club'       => $club->load('advisor.user'),
+            'committee'  => $club->memberships()->with('student.user')->where('status', 'approved')->where('position', '!=', 'member')
+                ->orderByRaw("FIELD(position, 'president', 'secretary', 'treasurer')")->get(),
+            'memberCount' => $club->members()->count(),
+            'upcoming'   => Event::with('venueBooking.facility')->where('club_id', $club->id)->where('status', 'approved')->where('start_datetime', '>', now())
+                ->whereHas('venueBooking', fn ($q) => $q->where('status', 'confirmed'))->orderBy('start_datetime')->take(6)->get(),
+            'past'       => Event::where('club_id', $club->id)->where('status', 'completed')->withCount(['registrations as attended' => fn ($q) => $q->whereHas('attendance')])
+                ->latest('start_datetime')->take(5)->get(),
+            'membership' => $membership,
+            'askAgainOn' => $membership?->status === 'rejected' && $membership->updated_at->gt(now()->subDays($retry)) ? $membership->updated_at->copy()->addDays($retry) : null,
+        ]);
     }
 
     public function join(Request $request, Club $club): RedirectResponse

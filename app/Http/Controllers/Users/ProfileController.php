@@ -14,7 +14,9 @@ use App\Http\Controllers\Controller;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -44,11 +46,18 @@ class ProfileController extends Controller
         ], ['phone.regex' => 'Use digits, spaces or dashes, e.g. 012-345 6789.']);
 
         $user->phone = $data['phone'] ?? null;
-        if (! empty($data['password'])) {
+        $changed = ! empty($data['password']);
+        if ($changed) {
             $user->password = Hash::make($data['password']);
+            $user->setRememberToken(Str::random(60)); // "remember me" on other devices stops working
         }
         $user->save();
+        if ($changed) {
+            // A changed password signs the account out everywhere else, in case someone else knew the old one.
+            DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $request->session()->getId())->delete();
+            $request->session()->regenerate();
+        }
 
-        return back()->with('status', 'Your profile is saved.');
+        return back()->with('status', $changed ? 'Your password is changed. Any other device signed in as you was signed out.' : 'Your profile is saved.');
     }
 }

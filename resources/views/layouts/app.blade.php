@@ -26,6 +26,10 @@
         <input type="search" name="q" placeholder="Search facilities, clubs, events" aria-label="Search" value="{{ request('q') }}">
     </form>
     <div class="top-actions">
+        @php($unreadNotices = $me->unreadNotifications()->count())
+        <a class="icon-btn" href="{{ route('notifications.index') }}" aria-label="Notifications{{ $unreadNotices ? ', '.$unreadNotices.' unread' : '' }}" title="Notifications">
+            <x-icon name="bell" size="18" />@if ($unreadNotices)<span class="bell-count">{{ $unreadNotices > 9 ? '9+' : $unreadNotices }}</span>@endif
+        </a>
         <a class="avatar" href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}" aria-label="Account: {{ $me->name }}">{{ $me->initials() }}</a>
         <form method="post" action="{{ route('logout') }}">
             @csrf

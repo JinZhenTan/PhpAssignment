@@ -98,6 +98,8 @@ class NavMenu
             ['group' => 'Equipment'],
             ['Inventory', 'box', 'equipment.index'],
             ['Loan counter', 'cal', 'loans.counter'],
+            ['group' => 'Insight'],
+            ['Reports', 'chart', 'reports.index'],
         ];
     }
 
@@ -110,6 +112,8 @@ class NavMenu
             ['Event approvals', 'event', 'admin.events.index'],
             ['Users and roles', 'users', 'users.index'],
             ['Bans', 'alert', 'restrictions.index'],
+            ['group' => 'System'],
+            ['Web services', 'plug', 'services.index'],
             ['System settings', 'filter', 'settings.edit'],
         ];
     }

@@ -16,6 +16,8 @@ use App\Models\Event;
 use App\Models\Restriction;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\EventService;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +52,10 @@ class ClubAdminController extends Controller
                 $club->memberships()->update(['status' => 'rejected']);
             }
         });
+        $founder = $club->memberships()->where('position', 'president')->value('student_id');
+        $data['decision'] === 'approve'
+            ? Notify::user($founder, 'Club approved', "{$club->name} is approved. You are its president and can now take members.", 'committee.members', [], 'good')
+            : Notify::user($founder, 'Club application not approved', "{$club->name} was not approved. Reason: {$data['comment']}", 'clubs.mine', [], 'bad');
         Log::info('Club application decided', ['club' => $club->id, 'decision' => $data['decision'], 'comment' => $data['comment'] ?? null]);
 
         return redirect()->route('club-applications.index')->with('status', $club->name.($data['decision'] === 'approve' ? ' is approved and open.' : ' was rejected.'));
@@ -76,7 +82,7 @@ class ClubAdminController extends Controller
         ]);
     }
 
-    public function update(Request $request, Club $club): RedirectResponse
+    public function update(Request $request, Club $club, EventService $events): RedirectResponse
     {
         $data = $request->validate([
             'name'        => ['required', 'string', 'max:100', Rule::unique('clubs')->ignore($club->id)],
@@ -85,22 +91,18 @@ class ClubAdminController extends Controller
             'status'      => ['required', 'in:approved,inactive'],
         ]);
         $closing = $club->status === 'approved' && $data['status'] === 'inactive';
-        $called = DB::transaction(function () use ($club, $data, $closing) {
+        $called = DB::transaction(function () use ($club, $data, $closing, $events) {
             $club->update($data);
             if (! $closing) {
                 return 0;
             }
-            // An inactive club cannot run events: call off the upcoming ones and give their venues back.
-            $events = Event::with('venueBooking')->where('club_id', $club->id)->whereIn('status', ['draft', 'pending', 'approved'])->where('start_datetime', '>', now())->get();
-            foreach ($events as $event) {
-                $event->update(['status' => 'cancelled', 'rejection_reason' => $club->name.' is inactive.']);
-                if ($event->venueBooking && in_array($event->venueBooking->status, ['pending', 'confirmed'], true)) {
-                    $event->venueBooking->cancelByStaff();
-                }
-            }
+            // An inactive club cannot run events: call off the upcoming ones, give their venues back, tell everyone.
+            $upcoming = Event::with('venueBooking', 'club')->where('club_id', $club->id)->whereIn('status', ['draft', 'pending', 'approved'])->where('start_datetime', '>', now())->get();
+            $upcoming->each(fn ($event) => $events->cancelEvent($event, $club->name.' is inactive.', 'cancelled', false));
             ClubMembership::where('club_id', $club->id)->where('status', 'pending')->update(['status' => 'rejected']);
+            Notify::users($club->members()->pluck('student_id'), "{$club->name} is inactive", 'Student Affairs set the club inactive. Its upcoming events are cancelled.', 'clubs.show', [$club->id], 'bad');
 
-            return $events->count();
+            return $upcoming->count();
         });
         Log::info('Club changed by Student Affairs', ['club' => $club->id, 'changes' => $club->getChanges(), 'by' => $request->user()->id]);
 
@@ -122,6 +124,7 @@ class ClubAdminController extends Controller
             ClubMembership::where('club_id', $club->id)->where('position', 'president')->update(['position' => 'member']);
             $next->update(['position' => 'president']);
         });
+        Notify::user($next->student_id, 'You are now president', "Student Affairs appointed you president of {$club->name}.", 'committee.members', [], 'good');
         Log::info('President appointed by Student Affairs', ['club' => $club->id, 'student' => $next->student_id, 'by' => $request->user()->id]);
 
         return back()->with('status', $next->student->user->name.' is now president of '.$club->name.'.');

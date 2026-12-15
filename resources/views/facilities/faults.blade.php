@@ -27,7 +27,7 @@
                     <td style="text-align: right; white-space: nowrap">
                         @unless ($fixed)
                             @if ($f->facility->status === 'available')
-                                <form method="post" action="{{ route('faults.close', $f) }}" style="display: inline" onsubmit="return confirm('Close {{ e($f->facility->name) }} and cancel its future bookings?')">@csrf<button class="btn btn-sm btn-danger" type="submit">Close facility</button></form>
+                                <form method="post" action="{{ route('faults.close', $f) }}" style="display: inline" onsubmit="return confirm(@js('Close '.$f->facility->name.' and cancel its future bookings?'))">@csrf<button class="btn btn-sm btn-danger" type="submit">Close facility</button></form>
                             @endif
                             @if ($f->status === 'open')
                                 <form method="post" action="{{ route('faults.start', $f) }}" style="display: inline">@csrf<button class="btn btn-sm" type="submit">Start repair</button></form>

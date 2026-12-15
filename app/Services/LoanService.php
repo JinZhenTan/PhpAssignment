@@ -17,6 +17,7 @@ use App\Models\LoanLine;
 use App\Models\User;
 use App\Patterns\Strategy\LoanPolicy;
 use App\Support\CampusSettings;
+use App\Support\Notify;
 use App\Support\ServiceClient;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -175,11 +176,16 @@ class LoanService
     public function sweepOverdue(): int
     {
         EquipmentLoan::with('lines.equipment')->where('status', 'requested')->where('due_at', '<', now())->get()
-            ->each(fn ($loan) => $this->cancel($loan));
+            ->each(function ($loan) {
+                $this->cancel($loan);
+                Notify::user($loan->student_id, 'Equipment request expired', 'Your equipment request was not collected in time, so it was cancelled and the items went back on the shelf.', 'loans.mine', [], 'bad');
+            });
 
-        $late = EquipmentLoan::where('status', 'collected')->where('due_at', '<', now())->get();
+        $late = EquipmentLoan::with('lines.equipment')->where('status', 'collected')->where('due_at', '<', now())->get();
         foreach ($late as $loan) {
             $loan->update(['status' => 'overdue']);
+            Notify::user($loan->student_id, 'Equipment overdue',
+                'Return '.$loan->lines->map(fn ($l) => $l->equipment->name)->unique()->join(', ').' to the counter now. Late returns count as incidents.', 'loans.mine', [], 'bad');
             EquipmentItem::whereIn('id', $loan->lines()->whereNull('return_condition')->whereNotNull('item_id')->pluck('item_id'))->update(['status' => 'overdue']);
         }
 

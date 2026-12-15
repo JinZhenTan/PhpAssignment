@@ -14,6 +14,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Patterns\Observer\EventActivity;
+use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,14 +37,39 @@ class EventService
                 ->orWhere(fn ($a) => $a->where('status', 'approved')->whereDoesntHave('venueBooking', fn ($b) => $b->whereIn('status', ['confirmed', 'checked_in']))))
             ->get();
         foreach ($stale as $event) {
-            $event->update($event->status === 'pending'
-                ? ['status' => 'rejected', 'rejection_reason' => 'Not decided before the event date.']
-                : ['status' => 'cancelled', 'rejection_reason' => 'The venue was never confirmed.']);
-            if ($event->venueBooking?->status === 'pending') {
-                $event->venueBooking->cancelByStaff();
-            }
+            $event->status === 'pending'
+                ? $this->cancelEvent($event, 'Not decided before the event date.', 'rejected')
+                : $this->cancelEvent($event, 'The venue was never confirmed.');
         }
         Event::where('status', 'approved')->where('end_datetime', '<', now())->update(['status' => 'completed']);
+    }
+
+    /**
+     * Calls off an event (or rejects a proposal) for a reason. The venue goes back to Facilities,
+     * the Observer tells everyone holding a place or on the waitlist, their places are released,
+     * and the committee hears about it unless they did it themselves.
+     */
+    public function cancelEvent(Event $event, string $reason, string $status = 'cancelled', bool $tellCommittee = true): array
+    {
+        if (! in_array($event->status, ['draft', 'pending', 'approved'], true)) {
+            return [];
+        }
+
+        return DB::transaction(function () use ($event, $reason, $status, $tellCommittee) {
+            $event->update(['status' => $status, 'rejection_reason' => $reason]);
+            $venue = $event->venueBooking;
+            if ($venue && in_array($venue->status, ['pending', 'confirmed'], true)) {
+                $venue->cancelByStaff();
+            }
+            $outcomes = EventActivity::standard()->announce(EventActivity::EVENT_CANCELLED, $event);
+            Registration::where('event_id', $event->id)->whereIn('status', ['registered', 'waitlisted'])->update(['status' => 'cancelled']);
+            if ($tellCommittee) {
+                Notify::committee($event->club, $status === 'rejected' ? "{$event->title} was not approved" : "{$event->title} is cancelled",
+                    $reason, 'proposals.index', [], 'bad');
+            }
+
+            return $outcomes;
+        });
     }
 
     /** Member A's getClubMembers: is this student the president or secretary of the club? */
