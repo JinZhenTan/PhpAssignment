@@ -66,12 +66,16 @@ class FaultController extends Controller
         return back()->with('status', 'Repair started for '.$fault->facility->name.'.');
     }
 
-    public function closeFacility(FaultReport $fault, BookingService $bookings): RedirectResponse
+    public function closeFacility(Request $request, FaultReport $fault, BookingService $bookings): RedirectResponse
     {
         // A fixed fault cannot close a facility: nothing would be left to mark fixed and reopen it.
         abort_if($fault->status === 'resolved', 409, 'This fault is already fixed.');
         $facility = $fault->facility;
-        $cancelled = DB::transaction(function () use ($facility, $bookings) {
+        $cancelled = DB::transaction(function () use ($facility, $bookings, $fault, $request) {
+            // Closing for this fault means its repair has started; the facility reopens when it is fixed.
+            if ($fault->status === 'open') {
+                $fault->update(['status' => 'in_progress', 'assigned_to' => $request->user()->staff ? $request->user()->id : null]);
+            }
             $facility->update(['status' => 'under_maintenance']);
 
             return $bookings->closeFacility($facility, "{$facility->name} was closed for repair.");
@@ -86,7 +90,7 @@ class FaultController extends Controller
         DB::transaction(function () use ($fault) {
             $fault->update(['status' => 'resolved', 'resolved_at' => now()]);
             Notify::user($fault->reported_by, 'Fault fixed', "The fault you reported at {$fault->facility->name} is fixed. Thank you for reporting it.", 'faults.create', [], 'good');
-            $stillOpen = FaultReport::where('facility_id', $fault->facility_id)->where('status', 'in_progress')->exists();
+            $stillOpen = FaultReport::where('facility_id', $fault->facility_id)->whereKeyNot($fault->id)->where('status', 'in_progress')->exists();
             if ($fault->facility->status === 'under_maintenance' && ! $stillOpen) {
                 $fault->facility->update(['status' => 'available']);
             }

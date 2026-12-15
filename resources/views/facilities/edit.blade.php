@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', $facility->exists ? $facility->name : 'Add facility')
-@section('inline-errors', '1')
+@section('inline-errors', 'close_time,name,parent_id')
 @section('content')
     <x-page-head :title="$facility->exists ? $facility->name : 'Add facility'" :crumbs="['Facilities' => route('facilities.index'), ($facility->exists ? $facility->name : 'Add facility') => '#']"
         sub="Changes apply to new bookings only. Existing bookings keep their times." />

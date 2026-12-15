@@ -14,6 +14,7 @@ use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\User;
 use App\Support\CampusSettings;
+use App\Support\Housekeeping;
 use App\Support\Notify;
 use App\Support\ServiceClient;
 use Carbon\Carbon;
@@ -96,7 +97,11 @@ class BookingService
     public function closeFacility(Facility $facility, string $reason): int
     {
         $ids = array_merge([$facility->id], $facility->children()->pluck('id')->all());
-        $future = Booking::with('event.club', 'facility')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
+        // Student bookings not used yet are cancelled even if they started a few minutes ago, so nobody
+        // becomes a no-show for a closed facility. Club events are only called off if they have not started.
+        $future = Booking::with('event.club', 'facility')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])
+            ->where(fn ($q) => $q->where(fn ($p) => $p->where('booking_type', 'personal')->where('end_datetime', '>', now()))
+                ->orWhere(fn ($c) => $c->where('booking_type', 'club')->where('start_datetime', '>', now())))->get();
         $future->each(fn ($b) => $b->cancelByStaff());
         $future->where('booking_type', 'personal')->each(fn ($b) => self::tellBumped($b, $reason));
         $events = app(EventService::class);
@@ -119,25 +124,27 @@ class BookingService
      */
     public function sweepNoShows(): int
     {
-        $window = CampusSettings::rule('checkin_window_minutes');
-        $late = Booking::with('facility')->where('status', 'confirmed')->where('booking_type', 'personal')
-            ->where('start_datetime', '<', now()->subMinutes($window))->get();
+        return Housekeeping::run('no-shows', function (): int {
+            $window = CampusSettings::rule('checkin_window_minutes');
+            $late = Booking::with('facility')->where('status', 'confirmed')->where('booking_type', 'personal')
+                ->where('start_datetime', '<', now()->subMinutes($window))->get();
 
-        foreach ($late as $booking) {
-            $booking->markNoShow();
-            Notify::user($booking->student_id, 'Marked as no-show',
-                "You did not check in at {$booking->facility->name} on {$booking->start_datetime->format('j M H:i')}. Repeated no-shows stop booking for a while.",
-                'bookings.mine', [], 'bad');
-            $count = Booking::where('student_id', $booking->student_id)->where('status', 'no_show')
-                ->where('start_datetime', '>=', now()->subDays(CampusSettings::rule('noshow_period_days')))->count();
-            if ($count >= CampusSettings::rule('noshow_limit')) {
-                ServiceClient::post('restrictions', [
-                    'userId' => $booking->student_id, 'type' => 'booking_ban',
-                    'reason' => "Automatic: {$count} no-shows within ".CampusSettings::rule('noshow_period_days').' days',
-                ]); // F "already has an active ban" is expected and harmless.
+            foreach ($late as $booking) {
+                $booking->markNoShow();
+                Notify::user($booking->student_id, 'Marked as no-show',
+                    "You did not check in at {$booking->facility->name} on {$booking->start_datetime->format('j M H:i')}. Repeated no-shows stop booking for a while.",
+                    'bookings.mine', [], 'bad');
+                $count = Booking::where('student_id', $booking->student_id)->where('status', 'no_show')
+                    ->where('start_datetime', '>=', now()->subDays(CampusSettings::rule('noshow_period_days')))->count();
+                if ($count >= CampusSettings::rule('noshow_limit')) {
+                    ServiceClient::post('restrictions', [
+                        'userId' => $booking->student_id, 'type' => 'booking_ban',
+                        'reason' => "Automatic: {$count} no-shows within ".CampusSettings::rule('noshow_period_days').' days',
+                    ]); // F "already has an active ban" is expected and harmless.
+                }
             }
-        }
 
-        return $late->count();
+            return $late->count();
+        });
     }
 }

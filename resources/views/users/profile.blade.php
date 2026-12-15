@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', 'My profile')
-@section('inline-errors', '1')
+@section('inline-errors', 'current_password,password,phone')
 @section('content')
     <div class="page-head">
         <div>

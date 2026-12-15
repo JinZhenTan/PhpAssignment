@@ -32,10 +32,10 @@
         </x-panel>
         <x-panel title="Your request" :pad="true" flex="1 1 300px" :maxw="380">
             <span>You hold {{ $inUse }} of {{ $limit }} tagged items now.</span>
-            <label class="fld"><span>For a booking (optional)</span>
+            <label class="fld"><span>For a booking today (optional)</span>
                 <select class="inp" name="booking_id"><option value="">No booking, return by {{ \App\Support\CampusSettings::rule('loan_return_time') }} today</option>
                     @foreach ($bookings as $b)<option value="{{ $b->id }}" @selected(old('booking_id') == $b->id)>{{ $b->facility->name }}, {{ $b->start_datetime->format('D j M') }} {{ $b->timeRange() }}</option>@endforeach</select>
-                <small>Linked items are due back when the booking ends.</small></label>
+                <small>Linked items are due back when the booking ends. For a booking on another day, borrow on that day.</small></label>
             <button class="btn btn-primary" type="submit" @disabled($block) style="justify-content: center; height: 36px">Request items</button>
             <span class="muted" style="font-size: 13px">Show your loan code at the counter. Late or damaged returns count toward a borrowing ban.</span>
         </x-panel>

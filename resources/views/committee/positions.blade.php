@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', 'Positions and handover')
-@section('inline-errors', '1')
+@section('inline-errors', 'membership_id,position')
 @section('content')
     @include('committee._head', ['title' => 'Positions and handover', 'sub' => 'A club always has exactly one president. Hand over before you graduate.'])
     <div class="row">
@@ -20,19 +20,28 @@
                         <td>@if ($holder){{ $holder->student->user->name }} @if ($holder->id === $mine->id)<x-badge tone="info">You</x-badge>@endif @else<span class="muted">Vacant</span>@endif</td>
                         <td style="text-align: right">
                             @if ($isPresident && $pos !== 'president')
-                                <form method="post" action="{{ route('committee.position', '__ID__') }}" style="display: flex; gap: 6px; justify-content: flex-end" onsubmit="this.action = this.action.replace('__ID__', this.who.value)">
-                                    @csrf <input type="hidden" name="position" value="{{ $pos }}">
-                                    <select class="inp" name="who" style="width: 200px; height: 28px" aria-label="New {{ $pos }}">
-                                        @foreach ($members->where('position', '!=', 'president') as $m)<option value="{{ $m->id }}" @selected($holder?->id === $m->id)>{{ $m->student->user->name }}</option>@endforeach
-                                    </select>
-                                    <button class="btn btn-sm" type="submit">{{ $holder ? 'Change' : 'Appoint' }}</button>
-                                </form>
+                                <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap">
+                                    <form method="post" action="{{ route('committee.position', '__ID__') }}" style="display: flex; gap: 6px" onsubmit="this.action = this.action.replace('__ID__', this.who.value)">
+                                        @csrf <input type="hidden" name="position" value="{{ $pos }}">
+                                        <select class="inp" name="who" style="width: 200px; height: 28px" aria-label="New {{ $pos }}">
+                                            @foreach ($members->where('position', '!=', 'president') as $m)<option value="{{ $m->id }}" @selected($holder?->id === $m->id)>{{ $m->student->user->name }}</option>@endforeach
+                                        </select>
+                                        <button class="btn btn-sm" type="submit">{{ $holder ? 'Change' : 'Appoint' }}</button>
+                                    </form>
+                                    @if ($holder)
+                                        <form method="post" action="{{ route('committee.position', $holder) }}" onsubmit="return confirm(@js('End '.$holder->student->user->name.' as '.$pos.'? They stay a member and the post becomes vacant.'))">
+                                            @csrf <input type="hidden" name="position" value="member">
+                                            <button class="btn btn-sm btn-danger" type="submit" aria-label="Vacate the {{ $pos }} post">Vacate</button>
+                                        </form>
+                                    @endif
+                                </div>
                             @endif
                         </td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
+            @error('position')<p class="err" role="alert" style="padding: 8px 16px; margin: 0">{{ $message }}</p>@enderror
             <x-slot:foot><span class="muted">The previous holder becomes an ordinary member. Changes are logged.</span></x-slot:foot>
         </x-panel>
         @if ($isPresident)

@@ -31,7 +31,8 @@ class LoanController extends Controller
 
         return view('equipment.borrow', [
             'equipment' => $equipment->groupBy(fn ($e) => CampusSettings::get("equipment_categories.{$e->category}", $e->category)),
-            'bookings' => Booking::with('facility')->where('student_id', $me->id)->where('status', 'confirmed')->where('end_datetime', '>', now())->orderBy('start_datetime')->get(),
+            'bookings' => Booking::with('facility')->where('student_id', $me->id)->where('status', 'confirmed')->where('end_datetime', '>', now())
+                ->whereDate('start_datetime', today())->orderBy('start_datetime')->get(),
             'inUse' => $this->loans->trackedInUse($me->id),
             'limit' => CampusSettings::rule('loan_max_tracked_items'),
             'block' => $this->loans->borrowingBlock($me),

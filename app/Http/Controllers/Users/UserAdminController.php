@@ -11,10 +11,12 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
+use App\Models\Club;
 use App\Models\ClubMembership;
 use App\Models\User;
 use App\Patterns\FactoryMethod\UserProfileFactory;
 use App\Support\Csv;
+use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -148,6 +150,10 @@ class UserAdminController extends Controller
         if ($presidency) {
             $out[] = "{$user->name} is president of {$presidency->club->name}. They must hand over first, or appoint a new president in Clubs.";
         }
+        $advised = Club::where('advisor_id', $user->id)->whereIn('status', ['approved', 'pending'])->pluck('name');
+        if ($advised->isNotEmpty()) {
+            $out[] = "{$user->name} advises {$advised->join(', ', ' and ')}. Choose another advisor in Clubs first.";
+        }
         if ($loans === null) {
             $out[] = 'The equipment service did not answer, so equipment on loan could not be checked.';
         } elseif (count($loans) > 0) {
@@ -168,7 +174,16 @@ class UserAdminController extends Controller
             ->whereHas('event', fn ($q) => $q->where('start_datetime', '>', now()))->get();
         $places->each(fn ($r) => $events->cancelRegistration($r));
         ClubMembership::where('student_id', $user->id)->where('status', 'pending')->delete();
+        // A secretary or treasurer who leaves campus frees the post for the president to fill.
+        $posts = ClubMembership::with('club')->where('student_id', $user->id)->where('status', 'approved')->whereIn('position', ['secretary', 'treasurer'])->get();
+        $vacated = $posts->map(fn ($m) => "{$m->position} of {$m->club->name}")->join(', ');
+        $posts->each(function ($m) use ($user) {
+            $post = $m->position;
+            $m->update(['position' => 'member']);
+            Notify::committee($m->club, 'Committee post vacant', "{$user->name} is no longer {$post}: the account was deactivated. Appoint someone in Positions.", 'committee.positions');
+        });
 
-        return $bookings->isEmpty() && $places->isEmpty() ? '' : " Released {$bookings->count()} future booking(s) and {$places->count()} event place(s).";
+        return ($bookings->isEmpty() && $places->isEmpty() ? '' : " Released {$bookings->count()} future booking(s) and {$places->count()} event place(s).")
+            .($vacated ? " The post {$vacated} is now vacant." : '');
     }
 }

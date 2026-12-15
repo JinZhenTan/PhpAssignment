@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', 'Report a fault')
-@section('inline-errors', '1')
+@section('inline-errors', 'description,facility_id')
 @section('content')
     <x-page-head title="Report a fault" sub="Facilities Management sees your report straight away." />
     <div class="row">

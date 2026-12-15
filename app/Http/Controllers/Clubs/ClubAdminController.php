@@ -42,6 +42,10 @@ class ClubAdminController extends Controller
             'decision' => ['required', 'in:approve,reject'],
             'comment'  => ['nullable', 'required_if:decision,reject', 'string', 'max:255'],
         ], ['comment.required_if' => 'Give the founder a reason when you reject.']);
+        $founding = $club->memberships()->with('student.user')->where('position', 'president')->first();
+        if ($data['decision'] === 'approve' && $founding && ($elsewhere = CommitteeController::committeeElsewhere($founding))) {
+            return back()->withErrors(['decision' => "{$founding->student->user->name} is now {$elsewhere}. A student sits on one committee at a time, so they must step down there before this club is approved."]);
+        }
 
         DB::transaction(function () use ($club, $data) {
             if ($data['decision'] === 'approve') {

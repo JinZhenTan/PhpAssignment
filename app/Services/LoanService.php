@@ -17,6 +17,7 @@ use App\Models\LoanLine;
 use App\Models\User;
 use App\Patterns\Strategy\LoanPolicy;
 use App\Support\CampusSettings;
+use App\Support\Housekeeping;
 use App\Support\Notify;
 use App\Support\ServiceClient;
 use Carbon\Carbon;
@@ -55,13 +56,19 @@ class LoanService
         return $res['restricted'] ? 'Borrowing is stopped until '.Carbon::parse($res['endDate'])->format('j M').': '.$res['reason'] : null;
     }
 
-    /** Member B's getBookingDetails: the student's own confirmed booking today or later. */
+    /**
+     * Member B's getBookingDetails: the student's own confirmed booking, today and not over yet.
+     * A booking later in the week cannot be linked, or the items would stay out until it ends.
+     */
     public function verifyBooking(int $bookingId, User $student): array
     {
         $res = ServiceClient::get("bookings/{$bookingId}");
         if (! ServiceClient::ok($res) || $res['studentId'] !== $student->id || $res['bookingStatus'] !== 'confirmed'
             || Carbon::parse($res['endDateTime'])->isPast()) {
             throw new RuntimeException('That booking is not one of your confirmed upcoming bookings.');
+        }
+        if (! Carbon::parse($res['startDateTime'])->isToday()) {
+            throw new RuntimeException('Equipment can be linked to a booking on the day of the booking only. Request it on '.Carbon::parse($res['startDateTime'])->format('j M').'.');
         }
 
         return $res;
@@ -175,20 +182,22 @@ class LoanService
      */
     public function sweepOverdue(): int
     {
-        EquipmentLoan::with('lines.equipment')->where('status', 'requested')->where('due_at', '<', now())->get()
-            ->each(function ($loan) {
-                $this->cancel($loan);
-                Notify::user($loan->student_id, 'Equipment request expired', 'Your equipment request was not collected in time, so it was cancelled and the items went back on the shelf.', 'loans.mine', [], 'bad');
-            });
+        return Housekeeping::run('overdue-loans', function (): int {
+            EquipmentLoan::with('lines.equipment')->where('status', 'requested')->where('due_at', '<', now())->get()
+                ->each(function ($loan) {
+                    $this->cancel($loan);
+                    Notify::user($loan->student_id, 'Equipment request expired', 'Your equipment request was not collected in time, so it was cancelled and the items went back on the shelf.', 'loans.mine', [], 'bad');
+                });
 
-        $late = EquipmentLoan::with('lines.equipment')->where('status', 'collected')->where('due_at', '<', now())->get();
-        foreach ($late as $loan) {
-            $loan->update(['status' => 'overdue']);
-            Notify::user($loan->student_id, 'Equipment overdue',
-                'Return '.$loan->lines->map(fn ($l) => $l->equipment->name)->unique()->join(', ').' to the counter now. Late returns count as incidents.', 'loans.mine', [], 'bad');
-            EquipmentItem::whereIn('id', $loan->lines()->whereNull('return_condition')->whereNotNull('item_id')->pluck('item_id'))->update(['status' => 'overdue']);
-        }
+            $late = EquipmentLoan::with('lines.equipment')->where('status', 'collected')->where('due_at', '<', now())->get();
+            foreach ($late as $loan) {
+                $loan->update(['status' => 'overdue']);
+                Notify::user($loan->student_id, 'Equipment overdue',
+                    'Return '.$loan->lines->map(fn ($l) => $l->equipment->name)->unique()->join(', ').' to the counter now. Late returns count as incidents.', 'loans.mine', [], 'bad');
+                EquipmentItem::whereIn('id', $loan->lines()->whereNull('return_condition')->whereNotNull('item_id')->pluck('item_id'))->update(['status' => 'overdue']);
+            }
 
-        return $late->count();
+            return $late->count();
+        });
     }
 }

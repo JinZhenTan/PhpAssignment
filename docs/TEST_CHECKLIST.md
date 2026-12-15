@@ -170,6 +170,15 @@ Base URL: `http://localhost/CampusHub/public/api/v1`
 - [ ] As rachel.ooi, open Web services. Expect calls per service with S, F and E counts. Press Check services now. Expect the 9 read services to answer S.
 - [ ] As rachel.ooi, export Users and roles to CSV. Expect no passwords in the file.
 
+## Fixes from the full system test
+
+- [ ] As tan.meiling, open Positions and press Vacate next to the secretary. Expect the post to show Vacant and the student to stay a member.
+- [ ] As tan.meiling, appoint a member who already sits on another club's committee. Expect the reason shown under the table.
+- [ ] As tan.meiling, propose an event in DK A with a quota of 500. Expect "DK A holds 150 people" at the top of the form.
+- [ ] As siti.nurhaliza, close a facility for one fault while it has a second open fault. Mark the second fixed. Expect the facility to stay closed until the first is fixed.
+- [ ] As aiman.rahman, open Borrow equipment. Expect only today's bookings in the booking list.
+- [ ] As rachel.ooi, try to deactivate lee.chonghao. Expect "advises Badminton Club and Ping Pong Club". Deactivate arjun.nair. Expect the secretary post to become vacant and the committee to be told.
+
 ## Security of accounts
 
 - [ ] Sign in as the same user in two browsers. Change the password in one. Expect the other to be signed out.

@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', 'Start a new club')
-@section('inline-errors', '1')
+@section('inline-errors', 'name,description,members')
 @section('content')
     <x-page-head title="Start a new club" sub="Student Affairs reviews every application. If approved, you become the first president." :crumbs="['My clubs' => route('clubs.mine'), 'Start a new club' => '#']" />
     <ol style="display: flex; gap: 24px; flex-wrap: wrap; margin: 0; padding-left: 20px; color: #57606A">

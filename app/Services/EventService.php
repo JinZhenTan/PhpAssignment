@@ -14,6 +14,7 @@ use App\Models\Event;
 use App\Models\Registration;
 use App\Models\User;
 use App\Patterns\Observer\EventActivity;
+use App\Support\Housekeeping;
 use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Support\Facades\DB;
@@ -32,16 +33,18 @@ class EventService
      */
     public function completeFinished(): void
     {
-        $stale = Event::with('venueBooking')->where('start_datetime', '<', now())
-            ->where(fn ($q) => $q->where('status', 'pending')
-                ->orWhere(fn ($a) => $a->where('status', 'approved')->whereDoesntHave('venueBooking', fn ($b) => $b->whereIn('status', ['confirmed', 'checked_in']))))
-            ->get();
-        foreach ($stale as $event) {
-            $event->status === 'pending'
-                ? $this->cancelEvent($event, 'Not decided before the event date.', 'rejected')
-                : $this->cancelEvent($event, 'The venue was never confirmed.');
-        }
-        Event::where('status', 'approved')->where('end_datetime', '<', now())->update(['status' => 'completed']);
+        Housekeeping::run('finished-events', function () {
+            $stale = Event::with('venueBooking')->where('start_datetime', '<', now())
+                ->where(fn ($q) => $q->where('status', 'pending')
+                    ->orWhere(fn ($a) => $a->where('status', 'approved')->whereDoesntHave('venueBooking', fn ($b) => $b->whereIn('status', ['confirmed', 'checked_in']))))
+                ->get();
+            foreach ($stale as $event) {
+                $event->status === 'pending'
+                    ? $this->cancelEvent($event, 'Not decided before the event date.', 'rejected')
+                    : $this->cancelEvent($event, 'The venue was never confirmed.');
+            }
+            Event::where('status', 'approved')->where('end_datetime', '<', now())->update(['status' => 'completed']);
+        }, null);
     }
 
     /**

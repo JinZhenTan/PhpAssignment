@@ -53,8 +53,10 @@
         @if (session('status'))
             <div class="note note-ok" role="status"><x-icon name="check" />{{ session('status') }}</div>
         @endif
-        @if ($errors->any() && ! View::hasSection('inline-errors'))
-            <div class="note note-bad" role="alert"><x-icon name="alert" />{{ $errors->first() }}</div>
+        {{-- A form lists the fields whose errors it shows beside the field; any other error shows here. --}}
+        @php($looseErrors = collect($errors->getMessages())->except(array_map('trim', explode(',', $__env->yieldContent('inline-errors'))))->flatten())
+        @if ($looseErrors->isNotEmpty())
+            <div class="note note-bad" role="alert"><x-icon name="alert" />{{ $looseErrors->first() }}</div>
         @endif
         @yield('content')
     </main>

@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', $event->exists ? 'Edit proposal' : 'New event proposal')
-@section('inline-errors', '1')
+@section('inline-errors', 'date,description,end_time,facility_id,title')
 @section('content')
     <x-page-head :title="$event->exists ? $event->title : 'New event proposal'" :crumbs="['Event proposals' => route('proposals.index'), ($event->exists ? 'Edit' : 'New') => '#']" :sub="$club->name" />
     @php

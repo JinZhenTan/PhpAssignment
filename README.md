@@ -80,6 +80,25 @@ Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/Dat
 
 `docs/TEST_CHECKLIST.md` lists a test for every feature, with the account to use for each.
 
+## Automated tests
+
+199 PHPUnit tests in `tests/` cover every module, the 11 web services, the four design patterns, who may open each page, and output safety. They run on their own database, so the demo data in `campus_hub` is never touched.
+
+1. Create an empty database named `campus_hub_test` in phpMyAdmin (utf8mb4_unicode_ci).
+2. Run `php artisan test`. The first run builds and seeds the test database; every test is rolled back afterwards.
+
+| File | What it covers |
+|---|---|
+| `tests/Feature/UserAccountsTest.php` | Module 1: sign in, sign up, profile and password, password reset, staff accounts, deactivation, bans |
+| `tests/Feature/ClubsTest.php` | Module 2: club applications, joining and leaving, committee requests, positions, handover, removals |
+| `tests/Feature/FacilityBookingTest.php` | Modules 3 and 4: facilities, halls and courts, faults, venue requests, every booking rule, check-in, no-shows |
+| `tests/Feature/EventsTest.php` | Modules 5 and 6: proposals, decisions, registration and waitlist, door scanning, merit, cancelling |
+| `tests/Feature/EquipmentLoansTest.php` | Modules 7 and 8: inventory, loan limits, the counter, returns, incidents, overdue loans |
+| `tests/Feature/WebServicesTest.php` | The 11 services: S, F and E answers, the API key, requestID and timeStamp, logging |
+| `tests/Feature/AccessControlTest.php` | Every page for every role, guests, other students' records, security headers, menus |
+| `tests/Feature/SharedFeaturesTest.php` | Dashboards, notifications, calendar export, reports, the services monitor, settings, hostile input |
+| `tests/Unit/DesignPatternsTest.php` | Factory Method, State, Observer and Strategy on their own |
+
 ## Where each member's code is
 
 Every file has an `Author:` line in its header comment. Shared files name all four members.

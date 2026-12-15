@@ -5,7 +5,7 @@
 --}}
 @extends('layouts.app')
 @section('title', 'System settings')
-@section('inline-errors', '1')
+@section('inline-errors', 'equipment_categories,facility_types')
 @section('content')
     <x-page-head title="System settings" sub="Rules apply from the next booking, loan or proposal. Existing records keep their values." />
     <form method="post" action="{{ route('settings.update') }}" class="row" novalidate>

@@ -120,8 +120,18 @@ class CommitteeController extends Controller
         $mine = $this->mine($request);
         $this->ofMyClub($mine, $membership);
         abort_unless($mine->position === 'president', 403, 'Only the president changes positions.');
-        $data = $request->validate(['position' => ['required', 'in:secretary,treasurer']]);
+        $data = $request->validate(['position' => ['required', 'in:secretary,treasurer,member']]);
         abort_unless($membership->status === 'approved' && $membership->position !== 'president', 422);
+        if ($data['position'] === 'member') {
+            // Vacate the post: the holder steps back to ordinary member.
+            abort_if($membership->position === 'member', 422);
+            $old = $membership->position;
+            $membership->update(['position' => 'member']);
+            Notify::user($membership->student_id, 'Committee position ended', "You are no longer {$old} of {$mine->club->name}. You stay a member.", 'clubs.show', [$mine->club_id]);
+            Log::info('Club position vacated', ['club' => $membership->club_id, 'membership' => $membership->id, 'position' => $old, 'by' => $request->user()->id]);
+
+            return back()->with('status', $membership->student->user->name." is no longer {$old}. The post is vacant.");
+        }
         if ($elsewhere = self::committeeElsewhere($membership)) {
             return back()->withErrors(['position' => $membership->student->user->name." is already {$elsewhere}. A student sits on one committee at a time."]);
         }
