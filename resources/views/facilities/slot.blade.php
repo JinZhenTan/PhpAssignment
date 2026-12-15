@@ -6,7 +6,8 @@
         <x-slot:actions><x-cal-link :show="['booking']" view="week" :facility="$facility->id" label="When is it free?" /></x-slot:actions>
     </x-page-head>
     @error('booking')<x-note tone="bad">{{ $message }}</x-note>@enderror
-    @if ($facility->status !== 'available')<x-note tone="warn">{{ $facility->name }} is {{ str_replace('_', ' ', $facility->status) }}. It cannot be booked right now.</x-note>@endif
+    @if ($facility->status !== 'available')<x-note tone="warn">{{ $facility->name }} is {{ str_replace('_', ' ', $facility->status) }}. It cannot be booked right now.</x-note>
+    @elseif (! $facility->isOpen())<x-note tone="warn">{{ $facility->parent->name }} is closed, so {{ $facility->name }} inside it cannot be booked right now.</x-note>@endif
     <div class="row">
         <x-panel title="Choose a date and time">
             <nav class="tabs" style="padding: 0 8px; border-bottom: 1px solid #D9DEE4; overflow-x: auto" aria-label="Dates">

@@ -42,7 +42,7 @@ class BookingServiceController extends Controller
         $clashes = $this->bookings->clashes($facility, Carbon::parse($request->query('startDateTime')), Carbon::parse($request->query('endDateTime')));
 
         return ApiResponse::success([
-            'available'      => $facility->status === 'available' && $clashes->isEmpty(),
+            'available'      => $facility->isOpen() && $clashes->isEmpty(),
             'facilityStatus' => $facility->status,
             'clashes'        => $clashes->map(fn ($b) => [
                 'start' => $b->start_datetime->format('Y-m-d H:i:s'), 'end' => $b->end_datetime->format('Y-m-d H:i:s'),
@@ -57,7 +57,7 @@ class BookingServiceController extends Controller
         $v = Validator::make($request->all(), [
             'facilityId'    => ['required', 'integer'],
             'bookingType'   => ['required', 'in:club'],
-            'eventId'       => ['required', 'integer'],
+            'eventId'       => ['required', 'integer', 'exists:events,id'],
             'studentId'     => ['nullable', 'integer', 'exists:students,user_id'],
             'startDateTime' => ['required', 'date', 'after:now'],
             'endDateTime'   => ['required', 'date', 'after:startDateTime'],
@@ -70,7 +70,7 @@ class BookingServiceController extends Controller
         if (! $facility) {
             return ApiResponse::fail('Facility not found');
         }
-        if (! in_array($facility->bookable_by, ['club', 'both'], true) || $facility->status !== 'available') {
+        if (! in_array($facility->bookable_by, ['club', 'both'], true) || ! $facility->isOpen()) {
             return ApiResponse::fail("{$facility->name} cannot be booked by clubs right now");
         }
         $start = Carbon::parse($d['startDateTime']);

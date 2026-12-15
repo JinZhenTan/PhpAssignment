@@ -80,12 +80,14 @@ class UserAdminController extends Controller
             }
         }
 
+        $deactivated = $data['status'] === 'inactive' && $user->status === 'active';
         $user->update(collect($data)->only(['name', 'email', 'phone', 'role', 'status'])->all());
+        $freed = $deactivated && $user->student ? $this->releaseFutureHolds($user) : '';
         $user->student?->update(collect($data)->only(['student_no', 'programme', 'year_of_study'])->filter()->all());
         $user->staff?->update(collect($data)->only(['staff_no', 'department', 'position'])->filter()->all());
         Log::info('User record changed', ['user' => $user->id, 'by' => $request->user()->id, 'changes' => $user->getChanges()]);
 
-        return back()->with('status', 'Saved. The change is logged with your name.');
+        return back()->with('status', 'Saved. The change is logged with your name.'.$freed);
     }
 
     public function create(): View
@@ -144,5 +146,19 @@ class UserAdminController extends Controller
         }
 
         return $out;
+    }
+
+    /** An inactive student gives back future facility slots and event places, so others can use them. */
+    private function releaseFutureHolds(User $user): string
+    {
+        $bookings = \App\Models\Booking::where('student_id', $user->id)->where('booking_type', 'personal')
+            ->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
+        $bookings->each(fn ($b) => $b->cancelByStaff());
+        $events = app(\App\Services\EventService::class);
+        $places = \App\Models\Registration::with('event', 'attendance')->where('student_id', $user->id)->whereIn('status', ['registered', 'waitlisted'])
+            ->whereHas('event', fn ($q) => $q->where('start_datetime', '>', now()))->get();
+        $places->each(fn ($r) => $events->cancelRegistration($r));
+
+        return $bookings->isEmpty() && $places->isEmpty() ? '' : " Released {$bookings->count()} future booking(s) and {$places->count()} event place(s).";
     }
 }

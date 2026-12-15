@@ -38,7 +38,7 @@ class RestrictionController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'user_id' => ['required', 'exists:users,id'],
+            'user_id' => ['required', 'exists:students,user_id'],
             'type'    => ['required', 'in:booking_ban,borrowing_ban'],
             'reason'  => ['required', 'string', 'max:255'],
             'days'    => ['required', 'integer', 'between:1,180'],

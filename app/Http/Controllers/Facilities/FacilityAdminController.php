@@ -114,10 +114,21 @@ class FacilityAdminController extends Controller
     {
         abort_unless($booking->booking_type === 'club', 404);
         $data = $request->validate(['decision' => ['required', 'in:approve,reject']]);
+        $event = $booking->event;
+        if ($data['decision'] === 'approve' && $event && ! in_array($event->status, ['pending', 'approved'], true)) {
+            return back()->withErrors(['booking' => "The event was {$event->status}, so the venue is no longer needed."]);
+        }
+        if ($data['decision'] === 'approve' && $booking->start_datetime->isPast()) {
+            return back()->withErrors(['booking' => 'This request is for a time that has passed.']);
+        }
         try {
             $moved = DB::transaction(function () use ($booking, $data, $request) {
                 if ($data['decision'] === 'reject') {
                     $booking->reject($request->user()->id);
+                    // No venue means no event: tell the club through the proposal's status and reason.
+                    if ($booking->event && in_array($booking->event->status, ['pending', 'approved'], true)) {
+                        $booking->event->update(['status' => 'rejected', 'rejection_reason' => 'Facilities could not give this event the venue. Propose another venue or time.']);
+                    }
 
                     return 0;
                 }

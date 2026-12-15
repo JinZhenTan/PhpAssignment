@@ -98,6 +98,9 @@ class CommitteeController extends Controller
         abort_unless($mine->position === 'president', 403, 'Only the president changes positions.');
         $data = $request->validate(['position' => ['required', 'in:secretary,treasurer']]);
         abort_unless($membership->status === 'approved' && $membership->position !== 'president', 422);
+        if ($elsewhere = self::committeeElsewhere($membership)) {
+            return back()->withErrors(['position' => $membership->student->user->name." is already {$elsewhere}. A student sits on one committee at a time."]);
+        }
 
         DB::transaction(function () use ($membership, $data) {
             // One holder per position: the previous holder becomes a member.
@@ -123,6 +126,9 @@ class CommitteeController extends Controller
         if (! $next || $next->student->user->status !== 'active') {
             return back()->withErrors(['membership_id' => 'Choose an active member of '.$mine->club->name.'.']);
         }
+        if ($elsewhere = self::committeeElsewhere($next)) {
+            return back()->withErrors(['membership_id' => $next->student->user->name." is already {$elsewhere}. A student sits on one committee at a time."]);
+        }
 
         DB::transaction(function () use ($mine, $next) {
             $mine->update(['position' => 'member']);
@@ -131,5 +137,15 @@ class CommitteeController extends Controller
         Log::info('Presidency handed over', ['club' => $mine->club_id, 'from' => $mine->student_id, 'to' => $next->student_id, 'reason' => $data['reason']]);
 
         return redirect()->route('clubs.mine')->with('status', $next->student->user->name.' is now president of '.$mine->club->name.'. You are an ordinary member.');
+    }
+
+    /** "president of Computer Society" when the student holds a post in another approved club, else null. */
+    public static function committeeElsewhere(ClubMembership $membership): ?string
+    {
+        $other = ClubMembership::with('club')->where('student_id', $membership->student_id)->where('club_id', '!=', $membership->club_id)
+            ->where('status', 'approved')->where('position', '!=', 'member')
+            ->whereHas('club', fn ($q) => $q->where('status', 'approved'))->first();
+
+        return $other ? $other->position.' of '.$other->club->name : null;
     }
 }

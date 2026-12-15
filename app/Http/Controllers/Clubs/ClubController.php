@@ -114,6 +114,9 @@ class ClubController extends Controller
         if ($students->count() + 1 < $min) {
             return back()->withInput()->withErrors(['members' => "A new club needs at least {$min} founding members, including you. You listed ".($students->count() + 1).'.']);
         }
+        if ($post = $me->committeeMembership()) {
+            return back()->withInput()->withErrors(['name' => "You are {$post->position} of {$post->club->name}. A student sits on one committee at a time, so hand over first."]);
+        }
         if (ClubMembership::where('student_id', $me->id)->where('position', 'president')->whereHas('club', fn ($q) => $q->where('status', 'pending'))->exists()) {
             return back()->withInput()->withErrors(['name' => 'You already have a club application waiting for Student Affairs.']);
         }

@@ -42,12 +42,15 @@ class BookingService
             ->whereDate('start_datetime', $start->toDateString())
             ->whereHas('facility', fn ($q) => $q->where('type', $facility->type))->exists();
 
+        // A student cannot be in two places at once, whatever the facility.
+        $overlap = Booking::where('student_id', $user->id)->where('booking_type', 'personal')->whereIn('status', Booking::HOLDS_SLOT)
+            ->where('start_datetime', '<', $end)->where('end_datetime', '>', $start)->exists();
         $ban = ServiceClient::get("users/{$user->id}/restrictions", ['type' => 'booking_ban']);
         $banned = ! ServiceClient::ok($ban) || ($ban['restricted'] ?? false);
 
         $checks = [
             'Students can book this facility'                   => in_array($facility->bookable_by, ['student', 'both'], true),
-            'The facility is open for bookings'                 => $facility->status === 'available',
+            'The facility is open for bookings'                 => $facility->isOpen(),
             'Starts in the future'                              => $start->isFuture(),
             "Within {$facility->advance_days} days ahead"       => $start->lte(now()->addDays($facility->advance_days)->endOfDay()),
             'Within opening hours ('.substr($facility->open_time, 0, 5).' to '.substr($facility->close_time, 0, 5).')' => $start->gte($open) && $end->lte($close),
@@ -55,6 +58,7 @@ class BookingService
             'Your only '.strtolower($facility->typeLabel()).' booking that day' => ! $sameType,
             'No booking restriction on your account'            => ! $banned,
             'The time is free'                                  => $this->clashes($facility, $start, $end)->isEmpty(),
+            'No other booking of yours at that time'            => ! $overlap,
         ];
         if (! ServiceClient::ok($ban)) {
             unset($checks['No booking restriction on your account']);

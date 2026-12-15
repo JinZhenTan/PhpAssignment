@@ -124,6 +124,9 @@ class LoanService
         if ($loan->status !== 'requested') {
             throw new RuntimeException('This loan is '.$loan->status.'.');
         }
+        if ($loan->due_at->isPast()) {
+            throw new RuntimeException('This request expired at '.$loan->due_at->format('j M H:i').'. The student needs to request again.');
+        }
         DB::transaction(function () use ($loan, $staff) {
             $loan->lines->each(fn ($l) => LoanPolicy::for($l->equipment)->collect($l));
             $mustReturn = $loan->lines->contains(fn ($l) => LoanPolicy::for($l->equipment)->needsReturn());
@@ -165,9 +168,15 @@ class LoanService
         });
     }
 
-    /** Collected loans past their due time become overdue, and so do their items. */
+    /**
+     * Collected loans past their due time become overdue, and so do their items.
+     * Requests nobody collected before the due time expire, so the items go back on the shelf.
+     */
     public function sweepOverdue(): int
     {
+        EquipmentLoan::with('lines.equipment')->where('status', 'requested')->where('due_at', '<', now())->get()
+            ->each(fn ($loan) => $this->cancel($loan));
+
         $late = EquipmentLoan::where('status', 'collected')->where('due_at', '<', now())->get();
         foreach ($late as $loan) {
             $loan->update(['status' => 'overdue']);

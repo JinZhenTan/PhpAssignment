@@ -69,8 +69,12 @@ class FaultController extends Controller
         $facility = $fault->facility;
         $cancelled = DB::transaction(function () use ($facility) {
             $facility->update(['status' => 'under_maintenance']);
-            $future = Booking::where('facility_id', $facility->id)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
+            // A closed hall also closes the courts inside it.
+            $ids = array_merge([$facility->id], $facility->children()->pluck('id')->all());
+            $future = Booking::with('event')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
             $future->each(fn ($b) => $b->cancelByStaff());
+            $future->pluck('event')->filter(fn ($e) => $e && in_array($e->status, ['pending', 'approved'], true))
+                ->each(fn ($e) => $e->update(['status' => 'cancelled', 'rejection_reason' => "{$facility->name} was closed for repair."]));
 
             return $future->count();
         });

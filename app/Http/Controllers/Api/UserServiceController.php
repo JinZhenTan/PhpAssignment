@@ -65,7 +65,7 @@ class UserServiceController extends Controller
     public function createRestriction(Request $request): JsonResponse
     {
         $v = Validator::make($request->all(), [
-            'userId' => ['required', 'integer', 'exists:users,id'],
+            'userId' => ['required', 'integer', 'exists:students,user_id'],
             'type'   => ['required', 'in:booking_ban,borrowing_ban'],
             'reason' => ['required', 'string', 'max:255'],
             'days'   => ['nullable', 'integer', 'between:1,365'],

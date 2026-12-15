@@ -92,7 +92,13 @@ class ClubAdminController extends Controller
     public function appoint(Request $request, Club $club): RedirectResponse
     {
         $data = $request->validate(['membership_id' => ['required', 'integer']]);
-        $next = ClubMembership::where('club_id', $club->id)->where('status', 'approved')->findOrFail($data['membership_id']);
+        $next = ClubMembership::with('student.user')->where('club_id', $club->id)->where('status', 'approved')->findOrFail($data['membership_id']);
+        if ($next->student->user->status !== 'active') {
+            return back()->withErrors(['membership_id' => 'Choose an active member.']);
+        }
+        if ($elsewhere = CommitteeController::committeeElsewhere($next)) {
+            return back()->withErrors(['membership_id' => $next->student->user->name." is already {$elsewhere}. A student sits on one committee at a time."]);
+        }
 
         DB::transaction(function () use ($club, $next) {
             ClubMembership::where('club_id', $club->id)->where('position', 'president')->update(['position' => 'member']);

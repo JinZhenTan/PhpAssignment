@@ -22,5 +22,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn () => route('home'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        // The REST services always answer in the IFA format, even for a wrong URL or a server fault,
+        // and never show database details to the caller (the error is still written to the log).
+        $exceptions->render(function (Throwable $e, Illuminate\Http\Request $request) {
+            if (! $request->is('api/*') || $e instanceof Illuminate\Validation\ValidationException) {
+                return null;
+            }
+            $http = $e instanceof Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $e->getStatusCode() : 500;
+
+            return App\Support\ApiResponse::error($http === 404 ? 'No such service' : ($http === 500 ? 'The service hit an error. It has been logged.' : $e->getMessage()), $http, $request);
+        });
     })->create();

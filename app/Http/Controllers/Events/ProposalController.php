@@ -167,14 +167,25 @@ class ProposalController extends Controller
     {
         $this->mayReview($request, $event);
         abort_unless($event->status === 'pending', 409, 'This proposal was already decided.');
+        if ($event->start_datetime->isPast()) {
+            return back()->withErrors(['decision' => 'The event date has passed, so it can no longer be approved.']);
+        }
         $data = $request->validate([
             'decision' => ['required', 'in:approve,reject'],
             'comment'  => ['nullable', 'required_if:decision,reject', 'string', 'max:255'],
         ], ['comment.required_if' => 'Tell the club why it is rejected.']);
 
+        $venue = $event->venueBooking;
+        if ($data['decision'] === 'approve' && $venue && in_array($venue->status, ['rejected', 'cancelled'], true)) {
+            return back()->withErrors(['decision' => 'Facilities did not give this event a venue, so it cannot be approved.']);
+        }
         $event->update($data['decision'] === 'approve'
             ? ['status' => 'approved', 'approved_by' => $request->user()->id, 'rejection_reason' => null]
             : ['status' => 'rejected', 'approved_by' => $request->user()->id, 'rejection_reason' => $data['comment']]);
+        // A rejected event no longer needs its venue: free the slot for students and other clubs.
+        if ($data['decision'] === 'reject' && $venue && in_array($venue->status, ['pending', 'confirmed'], true)) {
+            $venue->cancelByStaff();
+        }
         Log::info('Event proposal decided', ['event' => $event->id, 'decision' => $data['decision'], 'by' => $request->user()->id]);
 
         return redirect()->route($request->user()->role === 'admin' ? 'admin.events.index' : 'advisor.proposals')

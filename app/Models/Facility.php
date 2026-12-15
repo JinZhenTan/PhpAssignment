@@ -49,6 +49,12 @@ class Facility extends Model
         return CampusSettings::get("facility_types.{$this->type}", ucfirst(str_replace('_', ' ', $this->type)));
     }
 
+    /** Available itself, and not inside a hall that is closed. */
+    public function isOpen(): bool
+    {
+        return $this->status === 'available' && (! $this->parent_id || $this->parent?->status === 'available');
+    }
+
     /** This facility plus the hall it sits in and the courts inside it: booking one blocks the others. */
     public function linkedIds(): array
     {
