@@ -51,7 +51,7 @@ class HomeController extends Controller
 
         if ($user->isFacilityStaff()) {
             $data += [
-                'today'      => Booking::where('booking_type', 'personal')->whereDate('start_datetime', today())->get(),
+                'today'      => Booking::where('booking_type', 'personal')->whereDate('start_datetime', today())->whereIn('status', ['confirmed', 'checked_in', 'no_show'])->get(),
                 'onLoan'     => EquipmentLoan::whereIn('status', ['collected', 'overdue'])->get(),
                 'faults'     => FaultReport::with('facility', 'reporter')->where('status', '!=', 'resolved')->orderByRaw("FIELD(priority, 'high', 'medium', 'low')")->take(5)->get(),
                 'openFaults' => FaultReport::where('status', '!=', 'resolved')->count(),

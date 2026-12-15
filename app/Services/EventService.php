@@ -24,9 +24,25 @@ class EventService
     /** Minutes before the start when the door scanner opens. */
     public const DOOR_OPENS_MINUTES = 30;
 
-    /** Approved events that have ended become completed. */
+    /**
+     * Approved events that have ended become completed. Proposals nobody decided before the start,
+     * and approved events whose venue was never confirmed, are closed with the reason, and their
+     * venue requests leave the Facilities queue.
+     */
     public function completeFinished(): void
     {
+        $stale = Event::with('venueBooking')->where('start_datetime', '<', now())
+            ->where(fn ($q) => $q->where('status', 'pending')
+                ->orWhere(fn ($a) => $a->where('status', 'approved')->whereDoesntHave('venueBooking', fn ($b) => $b->whereIn('status', ['confirmed', 'checked_in']))))
+            ->get();
+        foreach ($stale as $event) {
+            $event->update($event->status === 'pending'
+                ? ['status' => 'rejected', 'rejection_reason' => 'Not decided before the event date.']
+                : ['status' => 'cancelled', 'rejection_reason' => 'The venue was never confirmed.']);
+            if ($event->venueBooking?->status === 'pending') {
+                $event->venueBooking->cancelByStaff();
+            }
+        }
         Event::where('status', 'approved')->where('end_datetime', '<', now())->update(['status' => 'completed']);
     }
 
@@ -63,7 +79,7 @@ class EventService
             'startDateTime' => $event->start_datetime->format('Y-m-d H:i:s'), 'endDateTime' => $event->end_datetime->format('Y-m-d H:i:s'),
         ]);
         if (! ServiceClient::ok($res)) {
-            throw new RuntimeException('The venue could not be requested: '.($res['message'] ?? 'the facilities service is not answering').'.');
+            throw new RuntimeException('The venue could not be requested: '.rtrim($res['message'] ?? 'the facilities service is not answering', '.').'.');
         }
         $event->update(['status' => 'pending', 'venue_booking_id' => $res['bookingId'], 'rejection_reason' => null]);
     }

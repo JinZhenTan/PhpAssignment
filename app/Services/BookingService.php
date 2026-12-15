@@ -88,6 +88,22 @@ class BookingService
     }
 
     /**
+     * Facility closed (fault, or set inactive or under maintenance by staff): cancel its future bookings
+     * and those of the courts inside it. Events that lose their venue are cancelled with the reason.
+     * None of this counts against the students. Returns how many bookings were cancelled.
+     */
+    public function closeFacility(Facility $facility, string $reason): int
+    {
+        $ids = array_merge([$facility->id], $facility->children()->pluck('id')->all());
+        $future = Booking::with('event')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
+        $future->each(fn ($b) => $b->cancelByStaff());
+        $future->pluck('event')->filter(fn ($e) => $e && in_array($e->status, ['pending', 'approved'], true))
+            ->each(fn ($e) => $e->update(['status' => 'cancelled', 'rejection_reason' => $reason]));
+
+        return $future->count();
+    }
+
+    /**
      * Confirmed bookings whose check-in window closed become no-shows. A student who
      * reaches the limit in the period gets a booking ban through Member A's createRestriction.
      */

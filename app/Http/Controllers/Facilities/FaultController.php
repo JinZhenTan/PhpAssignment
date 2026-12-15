@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Facility;
 use App\Models\FaultReport;
+use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,19 +65,15 @@ class FaultController extends Controller
         return back()->with('status', 'Repair started for '.$fault->facility->name.'.');
     }
 
-    public function closeFacility(FaultReport $fault): RedirectResponse
+    public function closeFacility(FaultReport $fault, BookingService $bookings): RedirectResponse
     {
+        // A fixed fault cannot close a facility: nothing would be left to mark fixed and reopen it.
+        abort_if($fault->status === 'resolved', 409, 'This fault is already fixed.');
         $facility = $fault->facility;
-        $cancelled = DB::transaction(function () use ($facility) {
+        $cancelled = DB::transaction(function () use ($facility, $bookings) {
             $facility->update(['status' => 'under_maintenance']);
-            // A closed hall also closes the courts inside it.
-            $ids = array_merge([$facility->id], $facility->children()->pluck('id')->all());
-            $future = Booking::with('event')->whereIn('facility_id', $ids)->whereIn('status', ['pending', 'confirmed'])->where('start_datetime', '>', now())->get();
-            $future->each(fn ($b) => $b->cancelByStaff());
-            $future->pluck('event')->filter(fn ($e) => $e && in_array($e->status, ['pending', 'approved'], true))
-                ->each(fn ($e) => $e->update(['status' => 'cancelled', 'rejection_reason' => "{$facility->name} was closed for repair."]));
 
-            return $future->count();
+            return $bookings->closeFacility($facility, "{$facility->name} was closed for repair.");
         });
 
         return back()->with('status', "{$facility->name} is closed. {$cancelled} future booking(s) cancelled; they do not count as no-shows.");

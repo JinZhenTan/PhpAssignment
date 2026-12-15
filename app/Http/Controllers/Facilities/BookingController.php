@@ -46,7 +46,9 @@ class BookingController extends Controller
     {
         abort_if($facility->status === 'inactive', 404);
         $days = collect(range(0, $facility->advance_days))->map(fn ($i) => today()->addDays($i));
-        $date = Carbon::parse($request->query('date', today()->toDateString()))->startOfDay();
+        $q = (string) $request->query('date', '');
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', $q) && checkdate((int) substr($q, 5, 2), (int) substr($q, 8, 2), (int) substr($q, 0, 4))
+            ? Carbon::parse($q)->startOfDay() : today();
         if ($date->lt(today()) || $date->gt(today()->addDays($facility->advance_days))) {
             $date = today();
         }
@@ -61,7 +63,7 @@ class BookingController extends Controller
 
         $checks = null;
         $start = $end = null;
-        if ($request->filled('start')) {
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string) $request->query('start', ''))) {
             $start = $date->copy()->setTimeFromTimeString($request->query('start'));
             $end = $start->copy()->addHours(max(1, min((int) $request->query('hours', 1), $facility->max_hours_per_booking)));
             $checks = $this->bookings->checkPersonal($request->user(), $facility, $start, $end);

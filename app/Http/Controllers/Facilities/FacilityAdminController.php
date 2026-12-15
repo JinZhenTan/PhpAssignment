@@ -74,9 +74,29 @@ class FacilityAdminController extends Controller
         ];
     }
 
+    /** A court sits in a top-level hall at the same venue, and a hall with courts cannot itself go inside another. */
+    private function parentProblem(array $data, ?Facility $facility = null): ?string
+    {
+        if (! $data['parent_id']) {
+            return null;
+        }
+        $parent = Facility::find($data['parent_id']);
+
+        return match (true) {
+            (string) $parent->location !== (string) $data['location'] => 'A court must be inside a hall at the same venue.',
+            $parent->parent_id !== null                               => $parent->name.' is itself inside '.$parent->parent->name.'. Choose the hall.',
+            $facility && $facility->children()->exists()              => $facility->name.' has courts inside it, so it cannot go inside another facility.',
+            default                                                   => null,
+        };
+    }
+
     public function store(Request $request): RedirectResponse
     {
-        $facility = Facility::create($request->validate($this->rules()));
+        $data = $request->validate($this->rules());
+        if ($problem = $this->parentProblem($data)) {
+            return back()->withInput()->withErrors(['parent_id' => $problem]);
+        }
+        $facility = Facility::create($data);
 
         return redirect()->route('facilities.index')->with('status', $facility->name.' added. It is on the campus map now.');
     }
@@ -84,16 +104,23 @@ class FacilityAdminController extends Controller
     public function update(Request $request, Facility $facility): RedirectResponse
     {
         $data = $request->validate($this->rules($facility));
-        if ($data['parent_id'] && Facility::find($data['parent_id'])->location !== $data['location']) {
-            return back()->withInput()->withErrors(['parent_id' => 'A court must be inside a hall at the same venue.']);
+        if ($problem = $this->parentProblem($data, $facility)) {
+            return back()->withInput()->withErrors(['parent_id' => $problem]);
         }
-        $facility->update($data);
+        $closing = $facility->status === 'available' && $data['status'] !== 'available';
+        $cancelled = DB::transaction(function () use ($facility, $data, $closing) {
+            $facility->update($data);
 
-        return back()->with('status', 'Saved. Changes apply to new bookings only.');
+            // Students must not become no-shows for a facility that was closed under them.
+            return $closing ? $this->bookings->closeFacility($facility, $facility->name.' is '.str_replace('_', ' ', $data['status']).'.') : 0;
+        });
+
+        return back()->with('status', 'Saved. Changes apply to new bookings only.'.($closing ? " {$cancelled} future booking(s) cancelled; they do not count as no-shows." : ''));
     }
 
     public function venueRequests(Request $request): View
     {
+        app(\App\Services\EventService::class)->completeFinished(); // drops requests for events that were never decided
         $tab = in_array($request->query('tab'), ['confirmed', 'rejected'], true) ? $request->query('tab') : 'pending';
         $requests = Booking::with('facility')->where('booking_type', 'club')->where('status', $tab)
             ->when($tab === 'pending', fn ($q) => $q->orderBy('start_datetime'), fn ($q) => $q->latest('start_datetime'))->paginate(15)->withQueryString();

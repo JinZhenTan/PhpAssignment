@@ -71,9 +71,16 @@ class Booking extends Model
 
     public function reject(int $staffId): void { $this->state()->reject($this, $staffId); }
 
-    public function cancel(): void { $this->state()->cancel($this); }
+    public function cancel(): void { $this->state()->cancel($this); $this->dropUncollectedLoans(); }
 
-    public function cancelByStaff(): void { $this->state()->cancelByStaff($this); }
+    public function cancelByStaff(): void { $this->state()->cancelByStaff($this); $this->dropUncollectedLoans(); }
+
+    /** Equipment requested for this booking and not yet collected goes back on the shelf. */
+    private function dropUncollectedLoans(): void
+    {
+        $service = app(\App\Services\LoanService::class);
+        $this->loans()->with('lines.equipment', 'lines.item')->where('status', 'requested')->get()->each(fn ($loan) => $service->cancel($loan));
+    }
 
     public function checkIn(): void { $this->state()->checkIn($this); }
 

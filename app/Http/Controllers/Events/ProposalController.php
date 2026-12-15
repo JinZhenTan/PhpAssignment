@@ -90,6 +90,11 @@ class ProposalController extends Controller
             'facility_id'  => ['required', 'exists:facilities,id'],
             'action'       => ['required', 'in:draft,submit'],
         ]);
+        // The quota cannot be more people than the venue holds.
+        $venue = Facility::find($d['facility_id']);
+        if ($d['quota'] > $venue->capacity) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['quota' => "{$venue->name} holds {$venue->capacity} people. Lower the quota or choose a bigger venue."]);
+        }
         $d['start_datetime'] = Carbon::parse($d['date'].' '.$d['start_time']);
         $d['end_datetime'] = Carbon::parse($d['date'].' '.$d['end_time']);
         $d['budget'] = $d['budget'] ?? 0;
@@ -144,6 +149,7 @@ class ProposalController extends Controller
 
     public function reviewList(Request $request): View
     {
+        $this->events->completeFinished();
         $user = $request->user();
         $events = Event::with('club.advisor.user', 'venueBooking.facility')->where('status', 'pending')
             ->when($user->role !== 'admin', fn ($q) => $q->whereHas('club', fn ($c) => $c->where('advisor_id', $user->id)))

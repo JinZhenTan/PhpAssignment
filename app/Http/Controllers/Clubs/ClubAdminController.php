@@ -12,6 +12,7 @@ namespace App\Http\Controllers\Clubs;
 use App\Http\Controllers\Controller;
 use App\Models\Club;
 use App\Models\ClubMembership;
+use App\Models\Event;
 use App\Models\Restriction;
 use App\Models\Staff;
 use App\Models\User;
@@ -83,10 +84,27 @@ class ClubAdminController extends Controller
             'advisor_id'  => ['required', 'exists:staff,user_id'],
             'status'      => ['required', 'in:approved,inactive'],
         ]);
-        $club->update($data);
+        $closing = $club->status === 'approved' && $data['status'] === 'inactive';
+        $called = DB::transaction(function () use ($club, $data, $closing) {
+            $club->update($data);
+            if (! $closing) {
+                return 0;
+            }
+            // An inactive club cannot run events: call off the upcoming ones and give their venues back.
+            $events = Event::with('venueBooking')->where('club_id', $club->id)->whereIn('status', ['draft', 'pending', 'approved'])->where('start_datetime', '>', now())->get();
+            foreach ($events as $event) {
+                $event->update(['status' => 'cancelled', 'rejection_reason' => $club->name.' is inactive.']);
+                if ($event->venueBooking && in_array($event->venueBooking->status, ['pending', 'confirmed'], true)) {
+                    $event->venueBooking->cancelByStaff();
+                }
+            }
+            ClubMembership::where('club_id', $club->id)->where('status', 'pending')->update(['status' => 'rejected']);
+
+            return $events->count();
+        });
         Log::info('Club changed by Student Affairs', ['club' => $club->id, 'changes' => $club->getChanges(), 'by' => $request->user()->id]);
 
-        return back()->with('status', 'Club saved.');
+        return back()->with('status', 'Club saved.'.($closing ? " {$called} upcoming event(s) cancelled and pending join requests closed." : ''));
     }
 
     public function appoint(Request $request, Club $club): RedirectResponse

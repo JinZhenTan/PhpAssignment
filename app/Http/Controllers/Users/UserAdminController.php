@@ -158,6 +158,7 @@ class UserAdminController extends Controller
         $places = \App\Models\Registration::with('event', 'attendance')->where('student_id', $user->id)->whereIn('status', ['registered', 'waitlisted'])
             ->whereHas('event', fn ($q) => $q->where('start_datetime', '>', now()))->get();
         $places->each(fn ($r) => $events->cancelRegistration($r));
+        ClubMembership::where('student_id', $user->id)->where('status', 'pending')->delete();
 
         return $bookings->isEmpty() && $places->isEmpty() ? '' : " Released {$bookings->count()} future booking(s) and {$places->count()} event place(s).";
     }
