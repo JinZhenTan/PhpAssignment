@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Laravel settings file, changed for Campus Hub (all members).
+ * Author of the changes: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Change: utf8mb4_unicode_ci collation so the same tables work on MariaDB and MySQL 8.
+ */
+
 use Illuminate\Support\Str;
 
 return [

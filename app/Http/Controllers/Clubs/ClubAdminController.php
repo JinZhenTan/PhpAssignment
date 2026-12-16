@@ -110,7 +110,7 @@ class ClubAdminController extends Controller
         });
         Log::info('Club changed by Student Affairs', ['club' => $club->id, 'changes' => $club->getChanges(), 'by' => $request->user()->id]);
 
-        return back()->with('status', 'Club saved.'.($closing ? " {$called} upcoming event(s) cancelled and pending join requests closed." : ''));
+        return back()->with('status', 'Club saved.'.($closing ? " {$called} upcoming ".\Illuminate\Support\Str::plural('event', $called).' cancelled and pending join requests closed.' : ''));
     }
 
     public function appoint(Request $request, Club $club): RedirectResponse

@@ -256,4 +256,14 @@ class UserAccountsTest extends TestCase
         $u = $this->user('tan.meiling');
         $this->as('rachel.ooi')->get("/users/{$u->id}")->assertOk()->assertSee($u->student->student_no)->assertDontSee('service is not answering');
     }
+
+    public function test_an_admin_cannot_remove_their_own_admin_access(): void
+    {
+        $admin = $this->user('rachel.ooi');
+        $base = ['name' => $admin->name, 'email' => $admin->email, 'role' => 'admin', 'status' => 'active', 'staff_no' => $admin->staff->staff_no];
+        $this->as($admin)->put("/users/{$admin->id}", ['role' => 'staff'] + $base)->assertSessionHasErrors('role');
+        $this->as($admin)->put("/users/{$admin->id}", ['status' => 'inactive'] + $base)->assertSessionHasErrors('role');
+        $this->assertSame(['admin', 'active'], [$admin->fresh()->role, $admin->fresh()->status]);
+        $this->as($admin)->put("/users/{$admin->id}", ['position' => 'Senior officer'] + $base)->assertSessionHas('status'); // other edits still work
+    }
 }

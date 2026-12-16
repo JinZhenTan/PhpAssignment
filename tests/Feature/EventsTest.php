@@ -60,6 +60,14 @@ class EventsTest extends TestCase
         $this->assertSame(0, Event::where('title', 'Coding Night')->count());
     }
 
+    public function test_a_start_time_that_has_passed_today_is_refused(): void
+    {
+        $this->travelTo(today()->setTime(15, 0));
+        $this->as('tan.meiling')->post('/committee/proposals', $this->proposal(['date' => today()->toDateString(), 'start_time' => '10:00', 'end_time' => '12:00']))
+            ->assertSessionHasErrors('start_time');
+        $this->assertSame(0, Event::where('title', 'Coding Night')->count());
+    }
+
     public function test_a_quota_too_big_for_the_venue_says_why_on_the_form(): void
     {
         $this->as('tan.meiling')->from('/committee/proposals/new')->followingRedirects()
@@ -136,6 +144,27 @@ class EventsTest extends TestCase
         $this->as($s)->get("/tickets/{$reg->id}")->assertOk()->assertSee('<svg', false);
         $this->as($s)->post("/events/{$event->id}/register")->assertSessionHasErrors('event');
         $this->assertSame(1, Registration::where('event_id', $event->id)->where('student_id', $s->id)->count());
+    }
+
+    public function test_a_student_cannot_hold_places_at_two_events_at_the_same_time(): void
+    {
+        $day = now()->addDays(4);
+        $first = $this->event(1, $day->copy()->setTime(10, 0));            // 10:00 to 12:00
+        $overlap = $this->event(2, $day->copy()->setTime(11, 0));          // 11:00 to 13:00
+        $after = $this->event(2, $day->copy()->setTime(12, 0));            // starts when the first ends
+        $s = $this->freeStudents()->first();
+        Registration::where('student_id', $s->id)->whereIn('status', ['registered', 'waitlisted'])->update(['status' => 'cancelled']);
+
+        $this->as($s)->post("/events/{$first->id}/register")->assertSessionHasNoErrors();
+        $this->as($s)->post("/events/{$overlap->id}/register")->assertSessionHasErrors('event');
+        $this->assertStringContainsString($first->title, session('errors')->first('event'));
+        $this->as($s)->post("/events/{$after->id}/register")->assertSessionHasNoErrors();
+
+        $reg = Registration::where('event_id', $first->id)->where('student_id', $s->id)->firstOrFail();
+        $this->as($s)->post("/tickets/{$reg->id}/cancel")->assertRedirect();
+        $this->as($s)->post("/events/{$overlap->id}/register")->assertSessionHasErrors('event'); // still clashes with the 12:00 event
+        Registration::where('event_id', $after->id)->where('student_id', $s->id)->update(['status' => 'cancelled']);
+        $this->as($s)->post("/events/{$overlap->id}/register")->assertSessionHasNoErrors();
     }
 
     public function test_a_full_event_waitlists_and_a_cancellation_promotes_the_next_student(): void

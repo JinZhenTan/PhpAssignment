@@ -8,7 +8,7 @@
 @section('content')
     @include('home._greeting')
     @foreach ($bans as $b)<x-note tone="bad">{{ $b->type === 'booking_ban' ? 'Booking' : 'Borrowing' }} is stopped until {{ $b->end_date?->format('j M') }}: {{ $b->reason }}</x-note>@endforeach
-    @if ($pendingRequests)<x-note>{{ $pendingRequests }} student(s) asked to join {{ $committee->club->name }}. <a href="{{ route('committee.requests') }}">Review join requests</a>.</x-note>@endif
+    @if ($pendingRequests)<x-note>{{ $pendingRequests }} {{ \Illuminate\Support\Str::plural('student', $pendingRequests) }} asked to join {{ $committee->club->name }}. <a href="{{ route('committee.requests') }}">Review join requests</a>.</x-note>@endif
     @include('calendar._strip')
     <div class="row">
         <x-panel title="Next bookings" flex="1 1 320px">

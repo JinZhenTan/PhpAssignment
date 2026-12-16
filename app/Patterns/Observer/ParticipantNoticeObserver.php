@@ -58,7 +58,7 @@ class ParticipantNoticeObserver implements SplObserver
         $students = Registration::where('event_id', $event->id)->whereIn('status', ['registered', 'waitlisted'])->pluck('student_id');
         Notify::users($students, "{$event->title} is cancelled", $event->rejection_reason ?: 'The club called off the event.', 'events.show', [$event->id], 'bad');
         if ($students->isNotEmpty()) {
-            $activity->outcomes[] = $students->count().' student(s) with a place or on the waitlist were told.';
+            $activity->outcomes[] = $students->count().' '.\Illuminate\Support\Str::plural('student', $students->count()).' with a place or on the waitlist '.($students->count() === 1 ? 'was' : 'were').' told.';
         }
     }
 }

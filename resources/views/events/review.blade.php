@@ -17,7 +17,7 @@
                 <dt class="muted">Venue booking</dt><dd style="margin: 0">@if ($venue)<x-status :value="$venue['bookingStatus']" /> with Facilities @else Facilities service unavailable @endif</dd>
                 <dt class="muted">Quota and budget</dt><dd style="margin: 0">{{ $event->quota }} students, RM {{ number_format($event->budget, 2) }}</dd>
                 <dt class="muted">Merit</dt><dd style="margin: 0">{{ $event->merit_points }}, committee bonus {{ \App\Support\CampusSettings::rule('committee_bonus') }}</dd>
-                <dt class="muted">Club record</dt><dd style="margin: 0">{{ $history }} event(s) completed this year</dd>
+                <dt class="muted">Club record</dt><dd style="margin: 0">{{ $history }} {{ \Illuminate\Support\Str::plural('event', $history) }} completed this year</dd>
             </dl>
         </x-panel>
         <x-panel title="Your decision" flex="1 1 300px" :maxw="380">

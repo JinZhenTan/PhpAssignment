@@ -1,5 +1,7 @@
 -- Campus Hub demo data: the lifecycle story plus a semester of everyday activity (dates are as of the export day).
 -- Every demo account password is the value in database/seeders/DatabaseSeeder.php (bcrypt hashed).
+-- Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+-- Demo data for every module; each member wrote the data for their own tables.
 
 USE campus_hub;
 SET NAMES utf8mb4;

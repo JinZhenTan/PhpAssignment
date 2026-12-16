@@ -82,7 +82,7 @@ Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/Dat
 
 ## Automated tests
 
-199 PHPUnit tests in `tests/` cover every module, the 11 web services, the four design patterns, who may open each page, and output safety. They run on their own database, so the demo data in `campus_hub` is never touched.
+208 PHPUnit tests in `tests/` cover every module, the 11 web services, the four design patterns, who may open each page, and output safety. They run on their own database, so the demo data in `campus_hub` is never touched.
 
 1. Create an empty database named `campus_hub_test` in phpMyAdmin (utf8mb4_unicode_ci).
 2. Run `php artisan test`. The first run builds and seeds the test database; every test is rolled back afterwards.
@@ -96,7 +96,7 @@ Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/Dat
 | `tests/Feature/EquipmentLoansTest.php` | Modules 7 and 8: inventory, loan limits, the counter, returns, incidents, overdue loans |
 | `tests/Feature/WebServicesTest.php` | The 11 services: S, F and E answers, the API key, requestID and timeStamp, logging |
 | `tests/Feature/AccessControlTest.php` | Every page for every role, guests, other students' records, security headers, menus |
-| `tests/Feature/SharedFeaturesTest.php` | Dashboards, notifications, calendar export, reports, the services monitor, settings, hostile input |
+| `tests/Feature/SharedFeaturesTest.php` | Dashboards, notifications, search, error pages, calendar export, reports, the services monitor, settings, hostile input |
 | `tests/Unit/DesignPatternsTest.php` | Factory Method, State, Observer and Strategy on their own |
 
 ## Where each member's code is
@@ -116,6 +116,8 @@ Shared by everyone: `routes/`, `bootstrap/app.php`, `config/campus.php`, `app/Su
 
 | Feature | Who uses it | Code |
 |---|---|---|
+| Search: the box in the top bar finds facilities, clubs and events, plus equipment tags for Facilities staff and people for Student Affairs; each result opens the page that role can use | Everyone | `SearchController`, `Support/Like`, view `search` |
+| Error pages: a plain page with a way back for 403, 404, 419, 429 and 500; a form sent after the session timed out returns to the form with what was typed | Everyone | `resources/views/errors/`, `bootstrap/app.php` |
 | Notifications: the bell in the top bar counts unread notices about bookings, events, clubs, loans and bans | Everyone | `NotificationController`, `Support/Notify`, `Notifications/CampusNotice`, views `notifications/` |
 | Reports: facility use and no-shows, events and attendance, equipment loans, fault fixing and clubs, for any period, each with a CSV download | Student Affairs, Facilities staff | `ReportController`, views `reports/` |
 | Web services monitor: calls, S/F/E answers and recent requestIDs for the 11 services, and a live check | Student Affairs | `Admin/ServiceMonitorController`, views `admin/services/` |

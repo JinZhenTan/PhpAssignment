@@ -15,27 +15,25 @@
     </div>
     <div class="row">
         <x-panel>
-            <div style="overflow-x: auto"><table class="tbl" style="min-width: 760px">
-                <thead><tr><th>Student</th><th>Type</th><th>Reason</th><th>From</th><th>Until</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <div style="overflow-x: auto"><table class="tbl" style="min-width: 560px">
+                <thead><tr><th>Student</th><th>Ban</th><th>Dates</th><th><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                 @forelse ($restrictions as $r)
                     <tr>
                         <td><b style="font-weight: 600">{{ $r->user->name }}</b><br><span class="muted" style="font-size: 13px">{{ $r->user->student?->student_no }}</span></td>
-                        <td>{{ $r->type === 'booking_ban' ? 'Booking' : 'Borrowing' }}</td>
-                        <td>{{ $r->reason }}</td>
-                        <td>{{ $r->start_date->format('j M') }}</td>
-                        <td>{{ $r->end_date?->format('j M') ?? 'Until resolved' }} @if ($r->status === 'lifted') <x-status value="lifted" /> @endif</td>
+                        <td><b style="font-weight: 600">{{ $r->type === 'booking_ban' ? 'Booking ban' : 'Borrowing ban' }}</b><br><span class="muted" style="font-size: 13px">{{ $r->reason }}</span></td>
+                        <td style="white-space: nowrap">{{ $r->start_date->format('j M') }} to {{ $r->end_date?->format('j M') ?? 'resolved' }} @if ($r->status === 'lifted')<br><x-status value="lifted" />@endif</td>
                         <td style="text-align: right">
                             @if (! $ended)
                                 <form method="post" action="{{ route('restrictions.lift', $r) }}" style="display: flex; gap: 6px; justify-content: flex-end">
-                                    @csrf <input class="inp" name="reason" placeholder="Reason to lift" required style="width: 160px; height: 28px" aria-label="Reason to lift">
+                                    @csrf <input class="inp" name="reason" placeholder="Reason to lift" required style="width: 130px; height: 28px" aria-label="Reason to lift">
                                     <button class="btn btn-sm" type="submit">Lift ban</button>
                                 </form>
                             @endif
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6"><x-empty>No {{ $ended ? 'ended' : 'active' }} bans.</x-empty></td></tr>
+                    <tr><td colspan="4"><x-empty>No {{ $ended ? 'ended' : 'active' }} bans.</x-empty></td></tr>
                 @endforelse
                 </tbody>
             </table></div>

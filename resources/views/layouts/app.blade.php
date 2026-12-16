@@ -16,14 +16,16 @@
 <body>
 @php($me = auth()->user())
 <header class="topbar">
+    <button class="icon-btn menu-btn" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Menu" title="Menu"
+        onclick="this.setAttribute('aria-expanded', document.body.classList.toggle('nav-open'))"><x-icon name="menu" size="18" /></button>
     <a class="brand" href="{{ route('home') }}">
         <span class="brand-mark"><x-icon name="building" /></span>
         <span class="brand-name">Campus Hub</span>
         <span class="brand-org">TAR UMT</span>
     </a>
-    <form class="search" role="search" action="{{ route('home') }}" method="get">
+    <form class="search" role="search" action="{{ route('search') }}" method="get">
         <x-icon name="search" />
-        <input type="search" name="q" placeholder="Search facilities, clubs, events" aria-label="Search" value="{{ request('q') }}">
+        <input type="search" name="q" placeholder="Search facilities, clubs, events" aria-label="Search" maxlength="80" value="{{ request()->routeIs('search') ? request('q') : '' }}">
     </form>
     <div class="top-actions">
         @php($unreadNotices = $me->unreadNotifications()->count())
@@ -33,12 +35,12 @@
         <a class="avatar" href="{{ Route::has('profile.edit') ? route('profile.edit') : '#' }}" aria-label="Account: {{ $me->name }}">{{ $me->initials() }}</a>
         <form method="post" action="{{ route('logout') }}">
             @csrf
-            <button class="icon-btn" type="submit" aria-label="Sign out" title="Sign out"><x-icon name="back" size="18" /></button>
+            <button class="icon-btn" type="submit" aria-label="Sign out" title="Sign out"><x-icon name="logout" size="18" /></button>
         </form>
     </div>
 </header>
 <div class="shell">
-    <nav class="sidenav nav" aria-label="Main">
+    <nav class="sidenav nav" id="main-nav" aria-label="Main">
         @foreach (\App\Support\NavMenu::for($me) as $item)
             @if (isset($item['group']))
                 <div class="nav-group">{{ $item['group'] }}</div>

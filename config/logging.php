@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Laravel settings file, changed for Campus Hub (all members).
+ * Author of the changes: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Change: the "services" log channel that records every REST service call.
+ */
+
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;

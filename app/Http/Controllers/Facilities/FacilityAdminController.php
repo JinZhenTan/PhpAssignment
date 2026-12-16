@@ -117,7 +117,7 @@ class FacilityAdminController extends Controller
             return $closing ? $this->bookings->closeFacility($facility, $facility->name.' is '.str_replace('_', ' ', $data['status']).'.') : 0;
         });
 
-        return back()->with('status', 'Saved. Changes apply to new bookings only.'.($closing ? " {$cancelled} future booking(s) cancelled; they do not count as no-shows." : ''));
+        return back()->with('status', 'Saved. Changes apply to new bookings only.'.($closing ? " {$cancelled} future ".\Illuminate\Support\Str::plural('booking', $cancelled)." cancelled; they do not count as no-shows." : ''));
     }
 
     public function venueRequests(Request $request): View
@@ -183,7 +183,7 @@ class FacilityAdminController extends Controller
         }
 
         return back()->with('status', $data['decision'] === 'approve'
-            ? "Venue approved. {$moved} student booking(s) were cancelled to make room."
+            ? "Venue approved. {$moved} student ".\Illuminate\Support\Str::plural('booking', $moved).($moved === 1 ? ' was' : ' were').' cancelled to make room.'
             : 'Venue request rejected.');
     }
 

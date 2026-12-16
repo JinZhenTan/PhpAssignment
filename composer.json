@@ -2,9 +2,27 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "laravel/laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "TAR UMT Campus Event, Club and Facility Management System (BMIT3173 assignment).",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Ng Shao Kang",
+            "role": "Member A: Module 1 User and Role Management, Module 2 Club Management"
+        },
+        {
+            "name": "Tan Jin Zhen",
+            "role": "Member B: Module 3 Facility Management and Fault Reporting, Module 4 Facility Booking"
+        },
+        {
+            "name": "Tang Jun Ping",
+            "role": "Member C: Module 5 Event Proposal and Approval, Module 6 Registration, Attendance and Merit"
+        },
+        {
+            "name": "Ng Wei Hong",
+            "role": "Member D: Module 7 Equipment Inventory and Status, Module 8 Equipment Loan and Return"
+        }
+    ],
     "require": {
         "php": "^8.2",
         "bacon/bacon-qr-code": "^3.0",

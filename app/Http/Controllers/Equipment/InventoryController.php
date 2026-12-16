@@ -26,7 +26,7 @@ class InventoryController extends Controller
         $items = EquipmentItem::with(['equipment', 'loanLines' => fn ($q) => $q->whereNull('return_condition')->whereHas('loan', fn ($l) => $l->whereIn('status', ['requested', 'collected', 'overdue']))->with('loan.student.user')])
             ->when($request->filled('category'), fn ($q) => $q->whereHas('equipment', fn ($e) => $e->where('category', $request->category)))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-            ->when($request->filled('q'), fn ($q) => $q->where('item_code', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('q'), fn ($q) => $q->where('item_code', 'like', \App\Support\Like::contains((string) $request->string('q'))))
             ->orderBy('item_code')->paginate(20)->withQueryString();
 
         return view('equipment.inventory', [
@@ -61,7 +61,7 @@ class InventoryController extends Controller
             EquipmentItem::create(['equipment_id' => $equipment->id, 'item_code' => $prefix.'-'.str_pad((string) ($last + $i), 3, '0', STR_PAD_LEFT), 'status' => 'available']);
         }
 
-        return back()->with('status', $data['count'].' '.$equipment->name.' tag(s) added from '.$prefix.'-'.str_pad((string) ($last + 1), 3, '0', STR_PAD_LEFT).'.');
+        return back()->with('status', $data['count'].' '.$equipment->name.' '.\Illuminate\Support\Str::plural('tag', (int) $data['count']).' added from '.$prefix.'-'.str_pad((string) ($last + 1), 3, '0', STR_PAD_LEFT).'.');
     }
 
     public function updateItem(Request $request, EquipmentItem $item): RedirectResponse

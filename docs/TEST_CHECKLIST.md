@@ -1,5 +1,7 @@
 # Campus Hub manual test checklist
 
+Prepared by Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D). Each module section names the member who owns it.
+
 Open http://localhost/CampusHub/public/ and sign in with the accounts below.
 Every demo account uses the password in `database/seeders/DatabaseSeeder.php`.
 Student emails end in `@student.tarc.edu.my`; staff emails end in `@tarc.edu.my`.
@@ -28,6 +30,8 @@ Tick each box when the result matches.
 
 ## Module 1: users and roles (admin)
 
+Owner: Ng Shao Kang (Member A)
+
 - [ ] Sign in as aiman.rahman and open `/users` by URL. Expect a 403 page.
 - [ ] Enter a wrong password 5 times for any account. Expect "Too many sign-in attempts".
 - [ ] Register a new student at `/register`. Expect to land on the student overview.
@@ -45,6 +49,8 @@ Tick each box when the result matches.
 
 ## Module 2: clubs
 
+Owner: Ng Shao Kang (Member A)
+
 - [ ] As yeoh.shu.qi, open My clubs and request to join a club. Expect the request to show as pending.
 - [ ] Ask again for the same club. Expect a refusal.
 - [ ] As tan.meiling, open Committee, then Join requests. Expect 3 waiting. Approve one and reject one.
@@ -59,6 +65,8 @@ Tick each box when the result matches.
 - [ ] Appoint a president for Ping Pong Club. Expect the note to disappear.
 
 ## Modules 3 and 4: facilities, faults, bookings
+
+Owner: Tan Jin Zhen (Member B)
 
 - [ ] As aiman.rahman, open Campus map and click venue 6 (Dewan). Expect the 3 courts and the whole hall.
 - [ ] Book Badminton Court Right for 2 hours within the next 7 days. Expect a green rule checklist, then a QR booking pass.
@@ -80,6 +88,8 @@ Tick each box when the result matches.
 
 ## Modules 5 and 6: events, registration, attendance, merit
 
+Owner: Tang Jun Ping (Member C)
+
 - [ ] As tan.meiling, open Proposals, then New proposal. Save as draft, edit it, then submit with a venue. Expect the status Pending and a pending venue request.
 - [ ] Submit a proposal at a venue and time that is taken. Expect a refusal with the clash.
 - [ ] As yeoh.siewlan, open the review page for a Badminton Club proposal. Expect a 403 page.
@@ -96,6 +106,8 @@ Tick each box when the result matches.
 - [ ] Open Profile. Expect the same merit total.
 
 ## Modules 7 and 8: equipment and loans
+
+Owner: Ng Wei Hong (Member D)
 
 - [ ] As yeoh.shu.qi, open Borrow equipment and request 2 tracked items. Expect a request for the counter.
 - [ ] As aiman.rahman (2 rackets already out), request another tracked item. Expect a refusal (2 at most).
@@ -178,6 +190,18 @@ Base URL: `http://localhost/CampusHub/public/api/v1`
 - [ ] As siti.nurhaliza, close a facility for one fault while it has a second open fault. Mark the second fixed. Expect the facility to stay closed until the first is fixed.
 - [ ] As aiman.rahman, open Borrow equipment. Expect only today's bookings in the booking list.
 - [ ] As rachel.ooi, try to deactivate lee.chonghao. Expect "advises Badminton Club and Ping Pong Club". Deactivate arjun.nair. Expect the secretary post to become vacant and the committee to be told.
+
+## Fixes from the final test
+
+- [ ] As aiman.rahman, type "badminton" in the top search box and press Enter. Expect the courts, Badminton Club and its events, each opening the right page.
+- [ ] As siti.nurhaliza, search "BR-0". Expect racket tags. As rachel.ooi, search a student's name. Expect their user record.
+- [ ] Search "%%". Expect "Nothing matches", not every record.
+- [ ] As rachel.ooi, open your own user record and set the role to Staff. Expect "You cannot remove your own admin access".
+- [ ] As aiman.rahman, register for an event, then for another event at an overlapping time. Expect "You already have a place at ..." naming the first event.
+- [ ] As tan.meiling, propose an event for today at a start time that has passed. Expect the error under Starts.
+- [ ] Open any page that does not exist. Expect "Page not found" with Go to overview and Go back.
+- [ ] On a phone (or a narrow window), expect a Menu button in the top bar instead of the menu filling the screen. At 1024 pixels wide, expect the action buttons on wide tables to stay visible.
+- [ ] Messages read "1 booking", "2 bookings" (never "booking(s)"). Reports show "Table tennis", not "ping_pong".
 
 ## Security of accounts
 

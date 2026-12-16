@@ -101,6 +101,9 @@ class ProposalController extends Controller
         }
         $d['start_datetime'] = Carbon::parse($d['date'].' '.$d['start_time']);
         $d['end_datetime'] = Carbon::parse($d['date'].' '.$d['end_time']);
+        if ($d['start_datetime']->isPast()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['start_time' => 'That start time has already passed today. Choose a later time or another day.']);
+        }
         $d['budget'] = $d['budget'] ?? 0;
 
         return $d;

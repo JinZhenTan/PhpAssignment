@@ -38,7 +38,7 @@ class LoginController extends Controller
         if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
             $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
             throw ValidationException::withMessages([
-                'email' => "Too many sign-in attempts. Try again in $minutes minute(s).",
+                'email' => "Too many sign-in attempts. Try again in $minutes ".\Illuminate\Support\Str::plural('minute', $minutes).'.',
             ]);
         }
 

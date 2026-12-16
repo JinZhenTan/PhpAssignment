@@ -15,6 +15,7 @@ use App\Models\Equipment;
 use App\Models\Event;
 use App\Models\Facility;
 use App\Models\FaultReport;
+use App\Support\CampusSettings;
 use App\Support\Csv;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class ReportController extends Controller
             'bookings as club_events' => fn ($q) => $q->where('booking_type', 'club')->whereIn('status', ['confirmed', 'checked_in'])->whereBetween('start_datetime', [$from, $to]),
         ])->orderBy('name')->get()->filter(fn ($f) => $f->personal || $f->club_events)
             ->map(fn ($f) => [
-                'Facility' => $f->name, 'Venue' => $f->location, 'Student bookings' => $f->personal, 'Checked in' => $f->used,
+                'Facility' => $f->name, 'Venue' => $f->location.', '.CampusSettings::get("venues.{$f->location}.short", ''), 'Student bookings' => $f->personal, 'Checked in' => $f->used,
                 'No-shows' => $f->no_show, 'Cancelled' => $f->cancelled, 'No-show rate %' => self::pct($f->no_show, $f->used + $f->no_show),
                 'Club events' => $f->club_events,
             ])->sortByDesc('Student bookings')->values();
@@ -84,7 +85,7 @@ class ReportController extends Controller
             ->withSum(['registrations as merit' => fn ($q) => $q->join('attendances', 'attendances.registration_id', '=', 'registrations.id')->join('merit_records', 'merit_records.attendance_id', '=', 'attendances.id')], 'merit_records.points')
             ->orderBy('start_datetime')->get()
             ->map(fn ($e) => [
-                'Event' => $e->title, 'Club' => $e->club->name, 'Date' => $e->start_datetime->format('Y-m-d'), 'Status' => $e->status,
+                'Event' => $e->title, 'Club' => $e->club->name, 'Date' => $e->start_datetime->format('Y-m-d'), 'Status' => ucfirst($e->status),
                 'Quota' => $e->quota, 'Registered' => $e->registered, 'Attended' => $e->attended,
                 'Attendance %' => $e->status === 'completed' ? self::pct($e->attended, $e->registered) : '', 'Merit given' => (int) $e->merit,
             ]);
@@ -97,7 +98,7 @@ class ReportController extends Controller
             $collected = $lines->filter(fn ($l) => in_array($l->loan->status, ['collected', 'overdue', 'returned'], true));
 
             return [
-                'Equipment' => $eq->name, 'Category' => $eq->category, 'Type' => $eq->is_tracked ? 'Tracked' : 'Consumable',
+                'Equipment' => $eq->name, 'Category' => CampusSettings::get("equipment_categories.{$eq->category}", $eq->category), 'Type' => $eq->is_tracked ? 'Tracked' : 'Consumable',
                 'Requests' => $lines->pluck('loan_id')->unique()->count(), 'Units lent' => $collected->sum(fn ($l) => $l->quantity ?: 1),
                 'Damaged' => $lines->where('return_condition', 'damaged')->count(), 'Lost' => $lines->where('return_condition', 'lost')->count(),
                 'Out now' => $eq->loanLines->filter(fn ($l) => $l->loan && in_array($l->loan->status, ['collected', 'overdue'], true) && ! $l->return_condition)->count(),

@@ -72,5 +72,5 @@ return [
     ],
 
     'api_key' => env('API_KEY'),
-    'service_base_url' => env('SERVICE_BASE_URL', 'http://localhost/PhpAssignment/public'),
+    'service_base_url' => env('SERVICE_BASE_URL', 'http://localhost/CampusHub/public'),
 ];

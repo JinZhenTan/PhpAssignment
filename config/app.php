@@ -1,5 +1,11 @@
 <?php
 
+/*
+ * Laravel settings file, changed for Campus Hub (all members).
+ * Author of the changes: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ * Change: Malaysian time (Asia/Kuala_Lumpur) for bookings, events and loans.
+ */
+
 return [
 
     /*

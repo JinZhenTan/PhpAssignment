@@ -32,7 +32,7 @@ class UserAdminController extends Controller
     {
         $query = User::with(['student', 'staff'])
             ->when($request->filled('q'), function ($q) use ($request) {
-                $term = '%'.$request->string('q').'%';
+                $term = \App\Support\Like::contains((string) $request->string('q'));
                 $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhere('email', 'like', $term)
                     ->orWhereHas('student', fn ($s) => $s->where('student_no', 'like', $term))
                     ->orWhereHas('staff', fn ($s) => $s->where('staff_no', 'like', $term)));
@@ -84,6 +84,10 @@ class UserAdminController extends Controller
 
         if ($data['role'] !== $user->role && ($data['role'] === 'student') !== (bool) $user->student) {
             return back()->withErrors(['role' => 'A student account cannot become staff, or the other way round. Create a new account instead.']);
+        }
+        // An admin cannot lock themself out. Whoever makes the change is an active admin, so the system never runs out of admins.
+        if ($user->is($request->user()) && ($data['role'] !== 'admin' || $data['status'] === 'inactive')) {
+            return back()->withErrors(['role' => 'You cannot remove your own admin access or deactivate your own account. Ask another admin to do it.']);
         }
         if ($data['status'] === 'inactive' && $user->status === 'active') {
             if ($blockers = $this->deactivationBlockers($user, $this->activeLoans($user))) {
@@ -157,7 +161,7 @@ class UserAdminController extends Controller
         if ($loans === null) {
             $out[] = 'The equipment service did not answer, so equipment on loan could not be checked.';
         } elseif (count($loans) > 0) {
-            $out[] = "{$user->name} still has ".count($loans).' loan(s) out.';
+            $out[] = "{$user->name} still has ".count($loans).' '.\Illuminate\Support\Str::plural('loan', count($loans)).' out.';
         }
 
         return $out;
@@ -183,7 +187,7 @@ class UserAdminController extends Controller
             Notify::committee($m->club, 'Committee post vacant', "{$user->name} is no longer {$post}: the account was deactivated. Appoint someone in Positions.", 'committee.positions');
         });
 
-        return ($bookings->isEmpty() && $places->isEmpty() ? '' : " Released {$bookings->count()} future booking(s) and {$places->count()} event place(s).")
+        return ($bookings->isEmpty() && $places->isEmpty() ? '' : ' Released '.$bookings->count().' future '.\Illuminate\Support\Str::plural('booking', $bookings->count()).' and '.$places->count().' event '.\Illuminate\Support\Str::plural('place', $places->count()).'.')
             .($vacated ? " The post {$vacated} is now vacant." : '');
     }
 }

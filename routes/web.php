@@ -25,6 +25,7 @@ use App\Http\Controllers\Facilities\FaultController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\Users\ProfileController;
 use App\Http\Controllers\Users\RestrictionController;
@@ -48,6 +49,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
+    Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
     Route::get('/calendar/export', [CalendarController::class, 'export'])->middleware('throttle:20,1')->name('calendar.export');
     Route::get('/clubs/{club}', [ClubController::class, 'show'])->whereNumber('club')->name('clubs.show');
     Route::get('/reports', [ReportController::class, 'index'])->middleware('role:admin,facility')->name('reports.index');

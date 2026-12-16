@@ -30,7 +30,7 @@
                 @foreach ($items as $i)
                     @php $line = $i->loanLines->first(); @endphp
                     <tr>
-                        <td><b style="font-weight: 600">{{ $i->item_code }}</b></td>
+                        <td style="white-space: nowrap"><b style="font-weight: 600">{{ $i->item_code }}</b></td>
                         <td>{{ $i->equipment->name }}</td>
                         <td>@if ($line){{ $line->loan->student->user->name }}<br><span class="muted" style="font-size: 13px">due {{ $line->loan->due_at->format('D H:i') }}</span>@else<span class="muted">Counter</span>@endif</td>
                         <td>{{ $i->condition_note ?? 'Good' }}</td>

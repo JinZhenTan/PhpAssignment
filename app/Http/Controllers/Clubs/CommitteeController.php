@@ -41,7 +41,7 @@ class CommitteeController extends Controller
             ->where('club_id', $mine->club_id)->where('status', 'approved')
             ->when(in_array($request->position, ['committee', 'member'], true), fn ($q) => $request->position === 'member'
                 ? $q->where('position', 'member') : $q->where('position', '!=', 'member'))
-            ->when($request->filled('q'), fn ($q) => $q->whereHas('student.user', fn ($u) => $u->where('name', 'like', '%'.$request->string('q').'%')))
+            ->when($request->filled('q'), fn ($q) => $q->whereHas('student.user', fn ($u) => $u->where('name', 'like', \App\Support\Like::contains((string) $request->string('q')))))
             ->orderByRaw("FIELD(position, 'president', 'secretary', 'treasurer', 'member')")->orderBy('joined_at')
             ->paginate(15)->withQueryString();
 

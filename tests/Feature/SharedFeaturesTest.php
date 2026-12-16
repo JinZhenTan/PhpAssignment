@@ -115,6 +115,23 @@ class SharedFeaturesTest extends TestCase
         $this->as('siti.nurhaliza')->get('/reports?export=faults')->assertOk();
     }
 
+    public function test_reports_and_messages_read_as_plain_words(): void
+    {
+        $this->as('rachel.ooi')->get('/reports')->assertOk()->assertSee('Table tennis')->assertDontSee('ping_pong')->assertDontSee('badminton_court');
+        $aiman = $this->user('aiman.rahman');
+        $this->as('rachel.ooi')->get("/users/{$aiman->id}")->assertOk()->assertSee('1 loan out')->assertDontSee('loan(s)');
+        $this->as('tan.meiling')->get('/committee/members')->assertOk()->assertDontSee('request(s)');
+        foreach (['/', '/committee/members', '/events'] as $page) {
+            $this->assertStringNotContainsString('(s)', strip_tags($this->as('tan.meiling')->get($page)->getContent()));
+        }
+    }
+
+    public function test_the_menu_folds_behind_a_button_on_phones_and_sign_out_is_labelled(): void
+    {
+        $this->as('aiman.rahman')->get('/')->assertOk()
+            ->assertSee('aria-controls="main-nav"', false)->assertSee('id="main-nav"', false)->assertSee('aria-label="Sign out"', false);
+    }
+
     public function test_report_period_is_checked(): void
     {
         $this->as('rachel.ooi')->get('/reports?from=2026-12-01&to=2026-11-01')->assertOk(); // swapped, not an error
@@ -192,6 +209,46 @@ class SharedFeaturesTest extends TestCase
     }
 
     // ---------- Output safety ----------
+
+    public function test_the_top_bar_search_finds_what_each_role_can_open(): void
+    {
+        $tan = $this->user('tan.meiling');
+        $this->as('aiman.rahman')->get('/search?q=badminton')->assertOk()
+            ->assertSee(route('facilities.slot', 2), false)->assertSee(route('clubs.show', 1), false)->assertDontSee(route('facilities.edit', 2), false);
+        $this->as('aiman.rahman')->get('/search?q=DK')->assertOk()->assertDontSee(route('facilities.slot', 12), false); // club-only room
+        $this->as('aiman.rahman')->get('/search?q=Tan Mei')->assertOk()->assertDontSee(route('users.show', $tan), false);
+        $this->as('siti.nurhaliza')->get('/search?q=badminton')->assertOk()->assertSee(route('facilities.edit', 2), false);
+        $this->as('siti.nurhaliza')->get('/search?q=BR-00')->assertOk()->assertSee('BR-001');
+        $this->as('rachel.ooi')->get('/search?q=Tan Mei')->assertOk()->assertSee(route('users.show', $tan), false);
+        $this->as('rachel.ooi')->get('/search?q=photo')->assertOk()->assertSee(route('club-applications.index'), false); // pending club
+        $this->as('lee.chonghao')->get('/search?q=badminton')->assertOk()->assertDontSee(route('facilities.slot', 2), false);
+        $this->as('aiman.rahman')->get('/')->assertSee('action="'.route('search').'"', false);
+    }
+
+    public function test_search_treats_wildcards_and_markup_as_plain_text(): void
+    {
+        $this->as('rachel.ooi')->get('/search?q=%25%25')->assertOk()->assertSee('Nothing matches');
+        $this->as('rachel.ooi')->get('/search?q=__')->assertOk()->assertSee('Nothing matches');
+        $this->as('rachel.ooi')->get('/users?q=%25%25')->assertOk()->assertDontSee($this->user('tan.meiling')->email);
+        $this->as('rachel.ooi')->get('/search?q='.urlencode('<b>x</b>'))->assertOk()->assertDontSee('<b>x</b>', false);
+        $this->as('rachel.ooi')->get('/search?q=a')->assertOk()->assertSee('at least 2 characters');
+    }
+
+    public function test_error_pages_explain_and_lead_back(): void
+    {
+        $this->as('aiman.rahman')->get('/no-such-page')->assertNotFound()->assertSee('Page not found')->assertSee('Go to overview');
+        $this->as('aiman.rahman')->get('/users')->assertForbidden()->assertSee('You cannot open this page')->assertSee('do not have access');
+        $this->get('/no-such-page')->assertNotFound()->assertSee('Page not found'); // signed out too
+    }
+
+    public function test_an_expired_session_goes_back_to_the_form_with_what_was_typed(): void
+    {
+        \Illuminate\Support\Facades\Route::middleware('web')->post('/_expired', fn () => throw new \Illuminate\Session\TokenMismatchException());
+        $this->as('aiman.rahman')->from('/profile')->post('/_expired', ['phone' => '012-345 6789', 'current_password' => 'secret'])
+            ->assertRedirect('/profile')->assertSessionHasErrors('session')->assertSessionHasInput('phone', '012-345 6789');
+        $this->assertNull(session('_old_input.current_password'));
+        $this->as('aiman.rahman')->followingRedirects()->from('/profile')->post('/_expired', ['phone' => '1'])->assertSee('Your session timed out');
+    }
 
     public function test_hostile_names_are_shown_as_text(): void
     {

@@ -8,7 +8,7 @@
 @section('content')
     @include('committee._head', ['title' => 'Members', 'sub' => $members->total().' members, advised by '.($club->advisor?->user->name ?? 'nobody').'. You are '.$mine->position.'.'])
     @foreach (['member', 'reason'] as $field)@error($field)<x-note tone="bad">{{ $message }}</x-note>@enderror @endforeach
-    @if ($pendingCount)<x-note>{{ $pendingCount }} join request(s) waiting. <a href="{{ route('committee.requests') }}">Review them</a>.</x-note>@endif
+    @if ($pendingCount)<x-note>{{ $pendingCount }} {{ \Illuminate\Support\Str::plural('join request', $pendingCount) }} waiting. <a href="{{ route('committee.requests') }}">Review them</a>.</x-note>@endif
     <x-panel>
         <x-slot:toolbar>
             <form method="get" style="display: contents">

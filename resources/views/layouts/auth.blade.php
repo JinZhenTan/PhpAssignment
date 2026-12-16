@@ -20,6 +20,7 @@
     </div>
     <section class="panel auth-card">
         @if (session('status'))<div class="note note-ok" role="status">{{ session('status') }}</div>@endif
+        @error('session')<div class="note note-warn" role="alert">{{ $message }}</div>@enderror
         @yield('content')
     </section>
     <p class="muted" style="margin: 0; font-size: 13px">Clubs, events, facilities and equipment for students and staff.</p>

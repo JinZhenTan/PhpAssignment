@@ -81,7 +81,7 @@ class FaultController extends Controller
             return $bookings->closeFacility($facility, "{$facility->name} was closed for repair.");
         });
 
-        return back()->with('status', "{$facility->name} is closed. {$cancelled} future booking(s) cancelled; they do not count as no-shows.");
+        return back()->with('status', "{$facility->name} is closed. {$cancelled} future ".\Illuminate\Support\Str::plural('booking', $cancelled).' cancelled; they do not count as no-shows.');
     }
 
     public function resolve(FaultReport $fault): RedirectResponse

@@ -54,7 +54,7 @@
             <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 16px">
                 <dt class="muted">Merit</dt><dd style="margin: 0">{{ $merit }} points</dd>
                 <dt class="muted">No-shows, last 30 days</dt><dd style="margin: 0">{{ $noShows }} of {{ \App\Support\CampusSettings::rule('noshow_limit') }}</dd>
-                <dt class="muted">Equipment out</dt><dd style="margin: 0">{{ $loans === null ? 'Service unavailable' : (count($loans) ? count($loans).' loan(s)' : 'None') }}</dd>
+                <dt class="muted">Equipment out</dt><dd style="margin: 0">{{ $loans === null ? 'Service unavailable' : (count($loans) ? count($loans).' '.\Illuminate\Support\Str::plural('loan', count($loans)) : 'None') }}</dd>
                 <dt class="muted">Bans</dt><dd style="margin: 0">{{ $user->restrictions->map(fn ($r) => str_replace('_', ' ', $r->type).' ('.$r->status.')')->join(', ') ?: 'None' }}</dd>
             </dl>
         </x-panel>

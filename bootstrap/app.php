@@ -39,4 +39,18 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return App\Support\ApiResponse::error($http === 404 ? 'No such service' : ($http === 500 ? 'The service hit an error. It has been logged.' : $e->getMessage()), $http, $request);
         });
+        // A form left open until the session ran out goes back to the form with what was typed (never passwords),
+        // instead of the dead-end "Page expired" screen.
+        $exceptions->render(function (Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 419 || $request->is('api/*') || $request->expectsJson()) {
+                return null;
+            }
+            if ($request->routeIs('logout') || $request->is('logout')) {
+                return redirect()->route('login');
+            }
+            $typed = collect($request->except('_token', '_method'))->reject(fn ($v, $k) => str_contains((string) $k, 'password'))->all();
+
+            return redirect()->back(302, [], route('home'))->withInput($typed)
+                ->withErrors(['session' => 'Your session timed out, so that was not saved. Check the form and send it again.']);
+        });
     })->create();

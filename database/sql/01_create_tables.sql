@@ -1,12 +1,16 @@
 -- Campus Hub, TAR UMT Penang Branch: create the database, its 17 application tables and the
 -- tables Laravel itself needs (sessions, cache, jobs, password resets, notifications, migrations).
 -- Generated from the Laravel migrations. Works on MariaDB 10.4+ and MySQL 8.
+-- Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+-- Each group of tables below names the member and module it belongs to.
 
 CREATE DATABASE IF NOT EXISTS campus_hub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE campus_hub;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+
+-- Module 1, User and Role Management: Ng Shao Kang (Member A)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `users` (
@@ -70,6 +74,8 @@ CREATE TABLE `restrictions` (
   CONSTRAINT `restrictions_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Module 2, Club Management: Ng Shao Kang (Member A)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `clubs` (
@@ -104,6 +110,8 @@ CREATE TABLE `club_memberships` (
   CONSTRAINT `club_memberships_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `students` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Module 3, Facility Management and Fault Reporting, and Module 4, Facility Booking: Tan Jin Zhen (Member B)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `facilities` (
@@ -177,6 +185,8 @@ CREATE TABLE `fault_reports` (
   CONSTRAINT `fault_reports_reported_by_foreign` FOREIGN KEY (`reported_by`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Module 5, Event Proposal and Approval, and Module 6, Registration, Attendance and Merit: Tang Jun Ping (Member C)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `events` (
@@ -257,6 +267,8 @@ CREATE TABLE `merit_records` (
   CONSTRAINT `merit_records_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `students` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Module 7, Equipment Inventory, and Module 8, Equipment Loan and Return: Ng Wei Hong (Member D)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `equipment` (
@@ -331,6 +343,8 @@ CREATE TABLE `loan_lines` (
   CONSTRAINT `loan_lines_loan_id_foreign` FOREIGN KEY (`loan_id`) REFERENCES `equipment_loans` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Laravel tables used by every module (sessions, cache, jobs, notifications): all members
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `cache` (

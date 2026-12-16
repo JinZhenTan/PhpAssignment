@@ -38,7 +38,7 @@ class EventController extends Controller
         $query = Event::with(['club', 'venueBooking.facility'])
             ->withCount(['registrations as taken' => fn ($q) => $q->where('status', 'registered'), 'registrations as waiting' => fn ($q) => $q->where('status', 'waitlisted')])
             ->when($category, fn ($q) => $q->where('category', $category))
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', '%'.$search.'%')->orWhereHas('club', fn ($c) => $c->where('name', 'like', '%'.$search.'%'))));
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', \App\Support\Like::contains($search))->orWhereHas('club', fn ($c) => $c->where('name', 'like', \App\Support\Like::contains($search)))));
         $events = match ($tab) {
             'open'       => $query->where('status', 'approved')->where('start_datetime', '>', now())
                 ->whereHas('venueBooking', fn ($q) => $q->where('status', 'confirmed'))->orderBy('start_datetime')->get(),

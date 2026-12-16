@@ -35,7 +35,7 @@ class ClubController extends Controller
         $clubs = Club::with('advisor.user')->withCount(['memberships as members_count' => fn ($q) => $q->where('status', 'approved')])
             ->where('status', 'approved')
             ->whereDoesntHave('memberships', fn ($q) => $q->where('student_id', $me)->whereIn('status', ['approved', 'pending']))
-            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
+            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', \App\Support\Like::contains((string) $request->string('q'))))
             ->orderBy('name')->get();
 
         $rejected = ClubMembership::where('student_id', $me)->where('status', 'rejected')->pluck('updated_at', 'club_id');

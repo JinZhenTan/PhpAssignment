@@ -1,6 +1,10 @@
 <?php
 
-/* SVG icon paths used by <x-icon>, taken from the approved design (24x24, stroke). */
+/*
+ * SVG icon paths used by <x-icon>, taken from the approved design (24x24, stroke).
+ * Shared UI (all members).
+ * Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
+ */
 
 return [
     'home' => '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -34,4 +38,6 @@ return [
     'alert' => '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
     'back' => '<path d="M15 18l-6-6 6-6"/>',
     'refresh' => '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    'menu' => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    'logout' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
 ];

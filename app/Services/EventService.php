@@ -144,6 +144,14 @@ class EventService
             if ($existing && $existing->status !== 'cancelled') {
                 throw new RuntimeException('You are already registered for this event.');
             }
+            // A student can be at one event at a time, so a place at an overlapping event blocks this one.
+            $clash = Registration::with('event')->where('student_id', $student->id)->whereIn('status', ['registered', 'waitlisted'])
+                ->whereHas('event', fn ($q) => $q->where('status', 'approved')->whereKeyNot($event->id)
+                    ->where('start_datetime', '<', $event->end_datetime)->where('end_datetime', '>', $event->start_datetime))
+                ->first();
+            if ($clash) {
+                throw new RuntimeException("You already have a place at {$clash->event->title} at the same time ({$clash->event->start_datetime->format('D j M, H:i')} to {$clash->event->end_datetime->format('H:i')}). Cancel that place first.");
+            }
             $full = Registration::where('event_id', $event->id)->where('status', 'registered')->count() >= $event->quota;
             $data = ['status' => $full ? 'waitlisted' : 'registered', 'registered_at' => now(), 'qr_token' => Str::random(40)];
 
