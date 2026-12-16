@@ -13,6 +13,7 @@ use App\Models\EquipmentLoan;
 use App\Models\LoanLine;
 use App\Services\LoanService;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -33,11 +34,17 @@ class CounterController extends Controller
                 : $q->whereHas('student', fn ($s) => $s->where('student_no', strtoupper($code))))
             ->when($code === '', fn ($q) => $q->whereIn('status', $statuses))
             ->when($code !== '', fn ($q) => $q->whereIn('status', ['requested', 'collected', 'overdue']))
-            ->orderBy('due_at')->get();
+            ->get();
+        $sort = ListSort::from($request, ['due' => ['Due back', 'date'], 'student' => ['Student', 'text'], 'loan' => ['Loan', 'number']], 'due', 'asc');
+        $loans = $sort->collection($loans, [
+            'due'     => fn ($l) => $l->due_at->timestamp,
+            'student' => fn ($l) => $l->student->user->name,
+            'loan'    => fn ($l) => $l->id,
+        ]);
 
         $counts = EquipmentLoan::selectRaw('status, COUNT(*) n')->whereIn('status', ['requested', 'collected', 'overdue'])->groupBy('status')->pluck('n', 'status');
 
-        return view('equipment.counter', compact('tab', 'code', 'loans', 'counts'));
+        return view('equipment.counter', compact('tab', 'code', 'loans', 'counts', 'sort'));
     }
 
     public function collect(Request $request, EquipmentLoan $loan): RedirectResponse

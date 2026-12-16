@@ -28,6 +28,17 @@ class SharedFeaturesTest extends TestCase
         $this->as('rachel.ooi')->get('/')->assertOk();
     }
 
+    public function test_the_student_overview_shows_the_summary_schedule_and_event_cards(): void
+    {
+        $page = $this->as('aiman.rahman')->get('/')->assertOk()
+            ->assertSee('Next booking')->assertSee('Merit this semester')->assertSee('Coming up')->assertSee('Events you can join');
+        $event = \App\Models\Event::where('status', 'approved')->where('start_datetime', '>', now())->orderBy('start_datetime')->first();
+        $page->assertSee($event->title)->assertSee(route('events.show', $event), false);
+
+        // A student with nothing booked is told what to do instead of seeing empty boxes.
+        $this->as('ong.zixuan')->get('/')->assertOk()->assertSee('None booked')->assertSee('Nothing out');
+    }
+
     // ---------- Notifications ----------
 
     public function test_notifications_list_open_and_mark_read(): void
@@ -77,7 +88,7 @@ class SharedFeaturesTest extends TestCase
 
     // ---------- Calendar ----------
 
-    public function test_calendar_and_ics_export(): void
+    public function test_calendar_views_and_no_ics_export(): void
     {
         $u = $this->freeStudents()->first();
         $court = $this->facility();
@@ -86,16 +97,11 @@ class SharedFeaturesTest extends TestCase
         $this->as($u)->get('/calendar')->assertOk();
         $this->as($u)->get('/calendar?month=2027-02')->assertOk();
         $this->as($u)->get('/calendar?month=garbage')->assertOk();
-        $ics = $this->as($u)->get('/calendar/export');
-        $ics->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8');
-        $body = $ics->getContent();
-        $this->assertStringStartsWith("BEGIN:VCALENDAR\r\n", $body);
-        $this->assertStringContainsString('SUMMARY:'.$court->name, $body);
-        $this->assertStringContainsString('DTSTART:'.$slot->copy()->utc()->format('Ymd\THis\Z'), $body);
-        $this->assertSame(substr_count($body, 'BEGIN:VEVENT'), substr_count($body, 'END:VEVENT'));
+        $this->as($u)->get('/calendar')->assertSee($court->name)->assertDontSee('Export .ics');
+        // The .ics export was removed on request.
+        $this->as($u)->get('/calendar/export')->assertNotFound();
         foreach (['siti.nurhaliza', 'rachel.ooi', 'lee.chonghao', 'tan.meiling'] as $h) {
             $this->as($h)->get('/calendar')->assertOk();
-            $this->as($h)->get('/calendar/export')->assertOk();
         }
     }
 

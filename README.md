@@ -4,7 +4,7 @@ BMIT3173 Integrative Programming assignment, for TAR UMT Penang Branch.
 
 Campus Hub brings club management, event proposals and registration, facility booking, fault reporting and equipment loans into one system. Each of these runs on paper forms and messages today. Students book courts and rooms, join clubs, register for events and borrow equipment. Committees propose events, advisors and Student Affairs approve them, and the Division of Facilities Management handles venues, faults and the equipment counter.
 
-- **Stack:** Laravel 12, PHP 8.2, MySQL (XAMPP MariaDB 10.4 or MySQL 8), Blade views, Eloquent ORM, MVC.
+- **Stack:** Laravel 12, PHP 8.2, MySQL (XAMPP MariaDB 10.4 or MySQL 8), plain PHP views (`resources/views/*.php`, every value escaped with `e()`), Eloquent ORM, MVC. Page styling is split by owner: `public/css/base.css` holds the shared design system (tokens, app shell, shared parts, utilities), and each member has a module stylesheet (`users-clubs.css` for A, `facilities.css` for B, `events.css` for C, `equipment.css` for D); shared view helpers are in `app/helpers.php`.
 - **Size:** 8 modules, 17 tables, 11 REST web services in the IFA format, 4 design patterns.
 
 ## Team and modules
@@ -14,7 +14,7 @@ Campus Hub brings club management, event proposals and registration, facility bo
 | Ng Shao Kang (A) | 1. User and Role Management<br>2. Club Management | Factory Method: `UserProfileFactory` creates the student, staff or admin profile | Brute-force login → rate limiting and lockout (`RateLimiter`)<br>Password theft from a database leak → bcrypt hashing (`Hash::make`) | getUserInfo, checkUserRestriction, createRestriction, getClubMembers | getMeritSummary (C), getActiveLoans (D) |
 | Tan Jin Zhen (B) | 3. Facility Management and Fault Reporting<br>4. Facility Booking | State: `Booking` hands approve, cancel, check-in and no-show to its `BookingState` | Double booking by two requests at once → database transaction with `lockForUpdate()`<br>IDOR (opening another student's booking by changing the ID) → ownership check on every booking route | checkAvailability, createBooking, getBookingDetails | checkUserRestriction, createRestriction (A), getEventDetails (C), getEquipmentAvailability (D) |
 | Tang Jun Ping (C) | 5. Event Proposal and Approval<br>6. Event Registration, Attendance and Merit | Observer: `EventActivity` notifies merit, waitlist and activity-log observers | CSRF on registration and proposal forms → CSRF tokens and SameSite cookies<br>Forged or reused QR tickets → random 40-character tokens, checked on the server and accepted once | getEventDetails, getMeritSummary | getClubMembers (A), checkAvailability, createBooking, getBookingDetails (B) |
-| Ng Wei Hong (D) | 7. Equipment Inventory and Status<br>8. Equipment Loan and Return | Strategy: `LoanPolicy` picks `TrackedItemStrategy` or `ConsumableStrategy` | SQL injection in equipment search → parameterised queries through Eloquent<br>Stored XSS in notes and descriptions → Blade output encoding and a Content-Security-Policy header | getEquipmentAvailability, getActiveLoans | checkUserRestriction, createRestriction (A), getBookingDetails (B) |
+| Ng Wei Hong (D) | 7. Equipment Inventory and Status<br>8. Equipment Loan and Return | Strategy: `LoanPolicy` picks `TrackedItemStrategy` or `ConsumableStrategy` | SQL injection in equipment search → parameterised queries through Eloquent<br>Stored XSS in notes and descriptions → output encoding with `e()` (htmlspecialchars) on every value and a Content-Security-Policy header | getEquipmentAvailability, getActiveLoans | checkUserRestriction, createRestriction (A), getBookingDetails (B) |
 
 Server-side validation runs on every form and service for all members. It is not counted as one of the practices above.
 
@@ -82,7 +82,7 @@ Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/Dat
 
 ## Automated tests
 
-208 PHPUnit tests in `tests/` cover every module, the 11 web services, the four design patterns, who may open each page, and output safety. They run on their own database, so the demo data in `campus_hub` is never touched.
+209 PHPUnit tests in `tests/` cover every module, the 11 web services, the four design patterns, who may open each page, and output safety. They run on their own database, so the demo data in `campus_hub` is never touched.
 
 1. Create an empty database named `campus_hub_test` in phpMyAdmin (utf8mb4_unicode_ci).
 2. Run `php artisan test`. The first run builds and seeds the test database; every test is rolled back afterwards.
@@ -96,7 +96,7 @@ Every demo account uses the password in `DEMO_PASSWORD` in `database/seeders/Dat
 | `tests/Feature/EquipmentLoansTest.php` | Modules 7 and 8: inventory, loan limits, the counter, returns, incidents, overdue loans |
 | `tests/Feature/WebServicesTest.php` | The 11 services: S, F and E answers, the API key, requestID and timeStamp, logging |
 | `tests/Feature/AccessControlTest.php` | Every page for every role, guests, other students' records, security headers, menus |
-| `tests/Feature/SharedFeaturesTest.php` | Dashboards, notifications, search, error pages, calendar export, reports, the services monitor, settings, hostile input |
+| `tests/Feature/SharedFeaturesTest.php` | Dashboards, notifications, search, error pages, the calendar, reports, the services monitor, settings, hostile input |
 | `tests/Unit/DesignPatternsTest.php` | Factory Method, State, Observer and Strategy on their own |
 
 ## Where each member's code is

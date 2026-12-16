@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EquipmentItem extends Model
 {
+    use \App\Models\Concerns\HasImage;
+
     protected $table = 'equipment_items';
 
     protected $fillable = ['equipment_id', 'item_code', 'status', 'condition_note'];

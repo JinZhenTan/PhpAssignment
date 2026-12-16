@@ -36,7 +36,6 @@ class AccessControlTest extends TestCase
         return [
             '/'                         => ['/', $all],
             '/calendar'                 => ['/calendar', $all],
-            '/calendar/export'          => ['/calendar/export', $all],
             '/profile'                  => ['/profile', $all],
             '/notifications'            => ['/notifications', $all],
             '/faults/new'               => ['/faults/new', $all],
@@ -52,6 +51,7 @@ class AccessControlTest extends TestCase
             '/clubs/new'                => ['/clubs/new', $students],
             '/facilities/2/book'        => ['/facilities/2/book', $students],
             '/committee/members'        => ['/committee/members', ['committee']],
+            '/committee/announcements' => ['/committee/announcements', ['committee']],
             '/committee/requests'       => ['/committee/requests', ['committee']],
             '/committee/positions'      => ['/committee/positions', ['committee']],
             '/committee/proposals'      => ['/committee/proposals', ['committee']],

@@ -39,11 +39,18 @@ class BookingServiceController extends Controller
             return ApiResponse::fail('Facility not found');
         }
 
-        $clashes = $this->bookings->clashes($facility, Carbon::parse($request->query('startDateTime')), Carbon::parse($request->query('endDateTime')));
+        $start = Carbon::parse($request->query('startDateTime'));
+        $end = Carbon::parse($request->query('endDateTime'));
+        $clashes = $this->bookings->clashes($facility, $start, $end);
+        $closures = $this->bookings->closures($facility, $start, $end);
 
         return ApiResponse::success([
-            'available'      => $facility->isOpen() && $clashes->isEmpty(),
+            'available'      => $facility->isOpen() && $clashes->isEmpty() && $closures->isEmpty(),
             'facilityStatus' => $facility->status,
+            // Planned maintenance windows in the requested time (Member B).
+            'maintenance'    => $closures->map(fn ($c) => [
+                'start' => $c->starts_at->format('Y-m-d H:i:s'), 'end' => $c->ends_at->format('Y-m-d H:i:s'), 'reason' => $c->reason,
+            ])->values()->all(),
             'clashes'        => $clashes->map(fn ($b) => [
                 'start' => $b->start_datetime->format('Y-m-d H:i:s'), 'end' => $b->end_datetime->format('Y-m-d H:i:s'),
                 'facility' => $b->facility->name, 'bookingType' => $b->booking_type,

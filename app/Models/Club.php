@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Club extends Model
 {
+    use \App\Models\Concerns\HasImage;
+
     protected $table = 'clubs';
 
     protected $fillable = ['name', 'description', 'advisor_id', 'status'];
@@ -30,6 +32,19 @@ class Club extends Model
     public function events(): HasMany
     {
         return $this->hasMany(Event::class, 'club_id');
+    }
+
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(ClubAnnouncement::class, 'club_id');
+    }
+
+    /** Members, the club's advisor and Student Affairs can read the club's announcements. */
+    public function canReadAnnouncements(User $user): bool
+    {
+        return $user->role === 'admin'
+            || ($this->advisor_id !== null && $this->advisor_id === $user->id)
+            || $this->members()->where('student_id', $user->id)->exists();
     }
 
     public function members()

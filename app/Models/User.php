@@ -15,6 +15,8 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
+    use \App\Models\Concerns\HasImage;
+
     use HasFactory, Notifiable;
 
     public const FACILITIES_DEPARTMENT = 'Division of Facilities Management';

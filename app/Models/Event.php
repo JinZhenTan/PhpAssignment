@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Event extends Model
 {
+    use \App\Models\Concerns\HasImage;
+
     protected $table = 'events';
 
     protected $fillable = ['club_id', 'title', 'description', 'category', 'start_datetime', 'end_datetime', 'quota', 'budget', 'merit_points', 'status', 'approved_by', 'rejection_reason', 'venue_booking_id'];

@@ -19,6 +19,7 @@ use App\Support\Csv;
 use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password as PasswordBroker;
@@ -38,8 +39,9 @@ class UserAdminController extends Controller
                     ->orWhereHas('staff', fn ($s) => $s->where('staff_no', 'like', $term)));
             })
             ->when(in_array($request->role, ['student', 'staff', 'admin'], true), fn ($q) => $q->where('role', $request->role))
-            ->when(in_array($request->status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->status))
-            ->orderBy('name');
+            ->when(in_array($request->status, ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->status));
+        $sort = ListSort::from($request, ['name' => ['Name', 'text'], 'role' => ['Role', 'text'], 'status' => ['Status', 'text'], 'joined' => ['Added', 'date']], 'name');
+        $sort->apply($query, ['name' => 'name', 'role' => 'role', 'status' => 'status', 'joined' => 'created_at'])->orderBy('name');
         if ($request->query('format') === 'csv') {
             // Same filters as the list; passwords and tokens are never exported.
             return Csv::download('users-'.now()->format('Ymd').'.csv', ['Name', 'Email', 'Role', 'Status', 'Student or staff ID', 'Programme or department', 'Year', 'Phone', 'Created'],
@@ -48,7 +50,7 @@ class UserAdminController extends Controller
         }
         $users = $query->paginate(12)->withQueryString();
 
-        return view('users.index', compact('users'));
+        return view('users.index', compact('users', 'sort'));
     }
 
     public function show(User $user): View

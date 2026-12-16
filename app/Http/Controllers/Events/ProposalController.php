@@ -19,11 +19,13 @@ use App\Support\Csv;
 use App\Support\Notify;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Images;
 
 class ProposalController extends Controller
 {
@@ -44,10 +46,21 @@ class ProposalController extends Controller
         $this->events->completeFinished();
         $club = $this->club($request);
 
+        $sort = ListSort::from($request, ['stage' => ['Event approval', 'text'], 'date' => ['Date', 'date'], 'title' => ['Event', 'text']], 'stage');
+        $status = in_array($request->query('status'), ['draft', 'pending', 'approved', 'rejected', 'completed', 'cancelled'], true) ? $request->query('status') : null;
+        $events = Event::with('venueBooking.facility')->withCount(['registrations as attended' => fn ($q) => $q->whereHas('attendance')])
+            ->where('club_id', $club->id)->when($status, fn ($q) => $q->where('status', $status));
+        $sort->apply($events, [
+            'stage' => fn ($q, $dir) => $q->orderByRaw("FIELD(status, 'draft', 'pending', 'approved', 'rejected', 'completed', 'cancelled') {$dir}"),
+            'date'  => 'start_datetime',
+            'title' => 'title',
+        ])->latest('start_datetime');
+
         return view('events.proposals', [
             'club' => $club,
-            'events' => Event::with('venueBooking.facility')->withCount(['registrations as attended' => fn ($q) => $q->whereHas('attendance')])
-                ->where('club_id', $club->id)->orderByRaw("FIELD(status, 'draft', 'pending', 'approved', 'rejected', 'completed', 'cancelled')")->latest('start_datetime')->get(),
+            'sort' => $sort,
+            'status' => $status,
+            'events' => $events->get(),
             'canPropose' => $this->events->canPropose($request->user(), $club->id),
         ]);
     }
@@ -114,6 +127,7 @@ class ProposalController extends Controller
         $club = $this->club($request);
         abort_unless($this->events->canPropose($request->user(), $club->id), 403);
         $d = $this->validated($request);
+        $request->validate(['image' => Images::rule()]);
         $event = Event::create(collect($d)->only(['title', 'description', 'category', 'start_datetime', 'end_datetime', 'quota', 'budget', 'merit_points'])->all() + ['club_id' => $club->id, 'status' => 'draft']);
 
         return $this->afterSave($request, $event, $d);
@@ -124,6 +138,7 @@ class ProposalController extends Controller
         $this->ownEvent($request, $event);
         abort_unless($event->status === 'draft' && $this->events->canPropose($request->user(), $event->club_id), 403);
         $d = $this->validated($request);
+        $request->validate(['image' => Images::rule()]);
         $event->update(collect($d)->only(['title', 'description', 'category', 'start_datetime', 'end_datetime', 'quota', 'budget', 'merit_points'])->all());
 
         return $this->afterSave($request, $event, $d);
@@ -131,6 +146,7 @@ class ProposalController extends Controller
 
     private function afterSave(Request $request, Event $event, array $d): RedirectResponse
     {
+        Images::apply($request, $event, 'events');
         if ($d['action'] === 'draft') {
             return redirect()->route('proposals.edit', [$event, 'check_facility' => $d['facility_id']])->with('status', 'Draft saved.');
         }
@@ -147,8 +163,22 @@ class ProposalController extends Controller
     public function attendees(Request $request, Event $event): View|StreamedResponse
     {
         $this->ownEvent($request, $event);
+        $sort = ListSort::from($request, ['name' => ['Name', 'text'], 'status' => ['Status', 'text'], 'registered' => ['Registered', 'date'], 'checked' => ['Checked in', 'date']], 'status');
+        $show = in_array($request->query('show'), ['registered', 'waitlisted', 'cancelled', 'attended', 'absent'], true) ? $request->query('show') : null;
+        $search = trim((string) $request->query('q', ''));
         $list = Registration::with(['student.user', 'attendance'])->where('event_id', $event->id)
             ->orderByRaw("FIELD(status, 'registered', 'waitlisted', 'cancelled')")->orderBy('registered_at')->get();
+        $all = $list;
+        $list = $sort->collection($list
+            ->when($show === 'attended', fn ($c) => $c->filter(fn ($r) => $r->attendance))
+            ->when($show === 'absent', fn ($c) => $c->filter(fn ($r) => $r->status === 'registered' && ! $r->attendance))
+            ->when(in_array($show, ['registered', 'waitlisted', 'cancelled'], true), fn ($c) => $c->where('status', $show))
+            ->when($search !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r->student->user->name.' '.$r->student->student_no), mb_strtolower($search)))), [
+                'name'       => fn ($r) => $r->student->user->name,
+                'status'     => fn ($r) => array_search($r->status, ['registered', 'waitlisted', 'cancelled'], true).$r->registered_at?->format('YmdHis'),
+                'registered' => fn ($r) => $r->registered_at?->timestamp ?? 0,
+                'checked'    => fn ($r) => $r->attendance?->check_in_time?->timestamp ?? 0,
+            ]);
         if ($request->query('format') === 'csv') {
             return Csv::download(Str::slug($event->title).'-attendees.csv',
                 ['Name', 'Student ID', 'Programme', 'Status', 'Registered at', 'Checked in at'],
@@ -156,7 +186,7 @@ class ProposalController extends Controller
                     $r->registered_at?->format('Y-m-d H:i'), $r->attendance?->check_in_time?->format('Y-m-d H:i')]));
         }
 
-        return view('events.attendees', ['event' => $event->load('venueBooking.facility'), 'list' => $list]);
+        return view('events.attendees', ['event' => $event->load('venueBooking.facility'), 'list' => $list, 'all' => $all, 'sort' => $sort, 'show' => $show, 'search' => $search]);
     }
 
     /** The president or secretary calls off their own event; everyone with a place is told. */
@@ -190,9 +220,16 @@ class ProposalController extends Controller
         $user = $request->user();
         $events = Event::with('club.advisor.user', 'venueBooking.facility')->where('status', 'pending')
             ->when($user->role !== 'admin', fn ($q) => $q->whereHas('club', fn ($c) => $c->where('advisor_id', $user->id)))
-            ->oldest('updated_at')->get();
+            ->get();
+        $sort = ListSort::from($request, ['waiting' => ['Waiting', 'number'], 'date' => ['Date', 'date'], 'club' => ['Club', 'text'], 'title' => ['Event', 'text']], 'waiting', 'desc');
+        $events = $sort->collection($events, [
+            'waiting' => fn ($e) => now()->timestamp - $e->updated_at->timestamp,
+            'date'    => fn ($e) => $e->start_datetime->timestamp,
+            'club'    => fn ($e) => $e->club->name,
+            'title'   => fn ($e) => $e->title,
+        ]);
 
-        return view('events.review-list', ['events' => $events, 'admin' => $user->role === 'admin']);
+        return view('events.review-list', ['events' => $events, 'admin' => $user->role === 'admin', 'sort' => $sort]);
     }
 
     public function review(Request $request, Event $event): View

@@ -151,7 +151,6 @@ Base URL: `http://localhost/CampusHub/public/api/v1`
 - [ ] Switch to Week, then Next 30 days. Expect the same items as a week grid and as a day-by-day list.
 - [ ] Pick a facility in the drop-down. Expect its busy times, with other students' bookings shown only as "Booked".
 - [ ] On a facility's booking page, press "When is it free?". Expect that facility's week.
-- [ ] Press Export .ics and open the file in Outlook or Google Calendar. Expect your next 60 days.
 - [ ] As wong.jiahui, open Calendar. Expect "Booking ban ends" on the last day of the ban.
 - [ ] As tan.meiling, expect Badminton Club proposals that are draft, pending or rejected under Club proposals.
 - [ ] As lee.chonghao, expect pending proposals from Badminton and Ping Pong Club. Click one to open the review.
@@ -174,6 +173,27 @@ Base URL: `http://localhost/CampusHub/public/api/v1`
 - [ ] On Events, search "badminton" and pick a category. Expect only matching events. Press Clear.
 - [ ] As tan.meiling (president), remove an ordinary member with a reason. Expect the student to be told. Committee members have no Remove button.
 - [ ] As tan.meiling, open Attendees for an approved or held event and download the CSV.
+
+## Club announcements and pictures
+- [ ] As tan.meiling, open Committee, then Announcements. Write a title and message, add a picture, and press Send to members. Expect "Sent to 8 members".
+- [ ] As aiman.rahman (a Badminton Club member), open Notifications. Expect the announcement. Open the club page. Expect it under Announcements with the picture; click the picture to see it large.
+- [ ] As aiman.rahman, open My clubs. Expect "Latest from your clubs" with the newest announcements.
+- [ ] As kavin.raj (not in Badminton Club), open the Badminton Club page. Expect "For members only" instead of the announcements.
+- [ ] As tan.meiling, delete an announcement from the "..." menu. Expect it gone from the club page.
+- [ ] As tan.meiling, change the club logo on the Announcements page. As chong.kaixuan (treasurer), expect no upload, only a note.
+- [ ] As siti.nurhaliza, open Inventory, press Update on an item, set it to Damaged and add a condition photo. Expect the photo beside its condition.
+
+## Side menu, maintenance closures, waiting for a slot, fault Me too, camera scanning
+- [ ] As aiman.rahman, look at the side menu. Expect a "Your clubs" group with each club. Click a group heading to fold it; reload and expect it to stay folded. A group holding the open page always stays open.
+- [ ] As siti.nurhaliza, open Facilities, edit Badminton Court Left, and under Planned closures press Plan a closure for tomorrow 08:00 to 12:00 with a reason. Expect the closure listed and a count of bookings cancelled.
+- [ ] As a student, book Badminton Court Left tomorrow. Expect 08:00 to 11:00 shown as Maintenance with the reason above the grid, and booking inside it refused with "Closed for maintenance".
+- [ ] As a student who had a booking inside the closure, open Notifications. Expect "Booking cancelled" saying it does not count as a no-show.
+- [ ] As tan.meiling, propose an event in a hall during a planned closure and press Check availability. Expect "closed for maintenance" with the dates.
+- [ ] As student 1, book a free hour. As student 2, open the same day and press Notify me on that hour. Expect "Waiting" on the hour and a "Waiting for a slot" box on My bookings.
+- [ ] As student 1, cancel the booking. As student 2, open Notifications. Expect "A slot you wanted is free" with a link to book it.
+- [ ] As student 1, report a fault on a court. As student 2, open Report a fault and choose the same court. Expect "Already reported here" with that fault; press Me too. Expect "+1 me too" on the staff Fault reports page.
+- [ ] As siti.nurhaliza, press Mark fixed on that fault, write what was done and add an after photo. As students 1 and 2, expect "Fault fixed" with the note, and under Your reports the note and the after photo.
+- [ ] As siti.nurhaliza, open Check-in scanner on a phone at https://(laptop IP)/PhpAssignment/public and press Use camera. Allow the camera and hold a booking QR pass in the frame. Expect the booking to open for check-in.
 
 ## Reports and web services
 

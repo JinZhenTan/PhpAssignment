@@ -19,17 +19,20 @@ use App\Models\User;
 use App\Services\EventService;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Support\Images;
 
 class ClubAdminController extends Controller
 {
-    public function applications(): View
+    public function applications(Request $request): View
     {
-        $apps = Club::with(['advisor.user', 'memberships.student.user'])->where('status', 'pending')->oldest()->get();
+        $newest = $request->query('sort') === 'date-desc';
+        $apps = Club::with(['advisor.user', 'memberships.student.user'])->where('status', 'pending')->orderBy('created_at', $newest ? 'desc' : 'asc')->get();
         $bans = Restriction::current()->whereIn('user_id', $apps->flatMap->memberships->pluck('student_id'))->pluck('type', 'user_id');
 
         return view('admin.club-applications', compact('apps', 'bans'));
@@ -65,13 +68,25 @@ class ClubAdminController extends Controller
         return redirect()->route('club-applications.index')->with('status', $club->name.($data['decision'] === 'approve' ? ' is approved and open.' : ' was rejected.'));
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $status = in_array($request->query('status'), ['approved', 'inactive'], true) ? $request->query('status') : null;
+        $search = trim((string) $request->query('q', ''));
         $clubs = Club::with('advisor.user')->withCount(['memberships as members_count' => fn ($q) => $q->where('status', 'approved')])
-            ->whereIn('status', ['approved', 'inactive'])->orderByRaw("FIELD(status, 'approved', 'inactive')")->orderBy('name')->get();
+            ->whereIn('status', $status ? [$status] : ['approved', 'inactive'])
+            ->when($search !== '', fn ($q) => $q->where('name', 'like', \App\Support\Like::contains($search)))
+            ->orderByRaw("FIELD(status, 'approved', 'inactive')")->orderBy('name')->get();
         $presidents = ClubMembership::with('student.user')->where('position', 'president')->where('status', 'approved')->get()->keyBy('club_id');
+        $sort = ListSort::from($request, ['name' => ['Club', 'text'], 'president' => ['President', 'text'], 'advisor' => ['Advisor', 'text'], 'members' => ['Members', 'number'], 'status' => ['Status', 'text']], 'status');
+        $clubs = $sort->collection($clubs, [
+            'name'      => fn ($c) => $c->name,
+            'president' => fn ($c) => $presidents->get($c->id)?->student->user->name ?? '',
+            'advisor'   => fn ($c) => $c->advisor?->user->name ?? '',
+            'members'   => fn ($c) => $c->members_count,
+            'status'    => fn ($c) => ($c->status === 'approved' ? 0 : 1).$c->name,
+        ]);
 
-        return view('admin.clubs', compact('clubs', 'presidents'));
+        return view('admin.clubs', compact('clubs', 'presidents', 'sort', 'status', 'search'));
     }
 
     public function edit(Club $club): View
@@ -94,6 +109,7 @@ class ClubAdminController extends Controller
             'advisor_id'  => ['required', 'exists:staff,user_id'],
             'status'      => ['required', 'in:approved,inactive'],
         ]);
+        $request->validate(['image' => Images::rule()]);
         $closing = $club->status === 'approved' && $data['status'] === 'inactive';
         $called = DB::transaction(function () use ($club, $data, $closing, $events) {
             $club->update($data);
@@ -108,6 +124,7 @@ class ClubAdminController extends Controller
 
             return $upcoming->count();
         });
+        Images::apply($request, $club, 'clubs');
         Log::info('Club changed by Student Affairs', ['club' => $club->id, 'changes' => $club->getChanges(), 'by' => $request->user()->id]);
 
         return back()->with('status', 'Club saved.'.($closing ? " {$called} upcoming ".\Illuminate\Support\Str::plural('event', $called).' cancelled and pending join requests closed.' : ''));

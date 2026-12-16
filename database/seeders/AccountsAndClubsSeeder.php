@@ -13,6 +13,7 @@
 namespace Database\Seeders;
 
 use App\Models\Club;
+use App\Models\ClubAnnouncement;
 use App\Models\ClubMembership;
 use App\Models\User;
 use App\Patterns\FactoryMethod\UserProfileFactory;
@@ -107,6 +108,15 @@ class AccountsAndClubsSeeder extends Seeder
         }
         $this->at(ClubMembership::create(['club_id' => $rotaract->id, 'student_id' => $this->user('aiman.rahman')->id, 'status' => 'pending']), $this->daysAgo(2));
         $this->at(ClubMembership::create(['club_id' => $badminton->id, 'student_id' => $this->user('siew.huimin')->id, 'status' => 'rejected']), $this->daysAgo(40));
+
+        // 8b. Announcements the committees sent to their members.
+        foreach ([
+            [$badminton, 'tan.meiling', 'Training moves to Friday this week', "The Dewan courts are booked for an exam briefing on Wednesday, so training moves to Friday 6 pm, same courts.\nBring your own shuttlecocks if you have them.", 3],
+            [$badminton, 'tan.meiling', 'Inter-varsity friendly squad', 'We are picking eight players for the friendly in January. Come to Friday training if you want a place.', 9],
+            [$computing, 'ong.zixuan', 'Hackathon teams open', 'Form teams of up to four for the Hackathon Briefing. Tell any committee member your team name before the event.', 4],
+        ] as [$club, $author, $title, $body, $ago]) {
+            $this->at(ClubAnnouncement::create(['club_id' => $club->id, 'author_id' => $this->user($author)->id, 'title' => $title, 'body' => $body]), $this->daysAgo($ago, '18:30'));
+        }
 
         // 9. A new club application waiting for Student Affairs.
         $photo = Club::create(['name' => 'Photography Club', 'description' => 'Monthly photo walks around George Town and editing workshops.',

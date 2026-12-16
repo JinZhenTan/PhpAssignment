@@ -7,13 +7,16 @@
 
 namespace App\Support;
 
+use App\Models\Club;
+use App\Models\EquipmentLoan;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 /**
  * Builds the left menu for the signed-in user's role, as in the approved design.
  * Items whose route is not built yet render as disabled links.
- * Each item: [label, icon, route name] or ['group' => heading].
+ * Each item: [label, icon, route name, optional red count, optional route parameters] or ['group' => heading].
+ * The layout turns each group into a section that can be folded away.
  */
 class NavMenu
 {
@@ -36,13 +39,17 @@ class NavMenu
                 return $item;
             }
             [$label, $icon, $route] = $item;
+            $params = $item[4] ?? [];
             $exists = Route::has($route);
+            $href = $exists ? route($route, $params) : null;
 
             return [
                 'label'  => $label,
                 'icon'   => $icon,
-                'href'   => $exists ? route($route) : null,
-                'active' => $exists && request()->routeIs($route.'*'),
+                'href'   => $href,
+                // A link to one record (such as one club) is current only on that record's own page.
+                'active' => $exists && ($params ? url()->current() === $href : request()->routeIs($route.'*')),
+                'count'  => $item[3] ?? 0,
             ];
         }, $items);
     }
@@ -61,13 +68,25 @@ class NavMenu
             ['Merit record', 'award', 'merit.mine'],
             ['group' => 'Equipment'],
             ['Borrow equipment', 'box', 'loans.create'],
-            ['My loans', 'refresh', 'loans.mine'],
+            ['My loans', 'refresh', 'loans.mine', EquipmentLoan::where('student_id', $user->id)->where('status', 'overdue')->count()],
         ];
+
+        // Each club the student belongs to gets its own link, in a group that folds away.
+        $clubs = Club::where('status', 'approved')
+            ->whereHas('memberships', fn ($q) => $q->where('student_id', $user->id)->where('status', 'approved'))
+            ->orderBy('name')->get(['id', 'name']);
+        if ($clubs->isNotEmpty()) {
+            $items[] = ['group' => 'Your clubs'];
+            foreach ($clubs as $club) {
+                $items[] = [$club->name, 'club', 'clubs.show', 0, [$club->id]];
+            }
+        }
 
         if ($membership = $user->committeeMembership()) {
             $items = array_merge($items, [
                 ['group' => $membership->club->name.' (committee)'],
                 ['Members', 'users', 'committee.members'],
+                ['Announcements', 'megaphone', 'committee.announcements'],
                 ['Join requests', 'inbox', 'committee.requests'],
                 ['Positions and handover', 'award', 'committee.positions'],
                 ['Event proposals', 'event', 'proposals.index'],
@@ -80,10 +99,15 @@ class NavMenu
 
     private static function advisor(User $user): array
     {
-        return [
+        $items = [
             ['group' => 'Clubs I advise'],
             ['Proposals to review', 'inbox', 'advisor.proposals'],
         ];
+        foreach (Club::where('advisor_id', $user->id)->whereIn('status', ['approved', 'inactive'])->orderBy('name')->get(['id', 'name']) as $club) {
+            $items[] = [$club->name, 'club', 'clubs.show', 0, [$club->id]];
+        }
+
+        return $items;
     }
 
     private static function facilityStaff(): array

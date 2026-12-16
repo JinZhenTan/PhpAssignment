@@ -13,6 +13,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Clubs\ClubAdminController;
 use App\Http\Controllers\Clubs\ClubController;
+use App\Http\Controllers\Clubs\AnnouncementController;
 use App\Http\Controllers\Clubs\CommitteeController;
 use App\Http\Controllers\Equipment\CounterController;
 use App\Http\Controllers\Equipment\InventoryController;
@@ -50,7 +51,6 @@ Route::middleware('auth')->group(function () {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/calendar', [CalendarController::class, 'index'])->name('calendar');
     Route::get('/search', SearchController::class)->middleware('throttle:60,1')->name('search');
-    Route::get('/calendar/export', [CalendarController::class, 'export'])->middleware('throttle:20,1')->name('calendar.export');
     Route::get('/clubs/{club}', [ClubController::class, 'show'])->whereNumber('club')->name('clubs.show');
     Route::get('/reports', [ReportController::class, 'index'])->middleware('role:admin,facility')->name('reports.index');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -91,6 +91,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/positions/{membership}', [CommitteeController::class, 'changePosition'])->name('committee.position');
         Route::post('/handover', [CommitteeController::class, 'handover'])->name('committee.handover');
         Route::post('/members/{membership}/remove', [CommitteeController::class, 'remove'])->name('committee.remove');
+        Route::get('/announcements', [AnnouncementController::class, 'index'])->name('committee.announcements');
+        Route::post('/announcements', [AnnouncementController::class, 'store'])->middleware('throttle:20,1')->name('committee.announcements.store');
+        Route::post('/announcements/{announcement}/delete', [AnnouncementController::class, 'destroy'])->name('committee.announcements.destroy');
+        Route::post('/logo', [AnnouncementController::class, 'logo'])->name('committee.logo');
     });
     Route::middleware('role:admin')->group(function () {
         Route::get('/club-applications', [ClubAdminController::class, 'applications'])->name('club-applications.index');
@@ -104,10 +108,13 @@ Route::middleware('auth')->group(function () {
     // Member B, Modules 3 and 4: facilities, faults, bookings
     Route::get('/faults/new', [FaultController::class, 'create'])->name('faults.create');
     Route::post('/faults', [FaultController::class, 'store'])->name('faults.store');
+    Route::post('/faults/{fault}/me-too', [FaultController::class, 'support'])->middleware('throttle:30,1')->name('faults.support');
     Route::middleware('role:student')->group(function () {
         Route::get('/map', [BookingController::class, 'map'])->name('facilities.map');
         Route::get('/facilities/{facility}/book', [BookingController::class, 'slot'])->name('facilities.slot');
         Route::post('/facilities/{facility}/book', [BookingController::class, 'store'])->middleware('throttle:20,1')->name('facilities.book');
+        Route::post('/facilities/{facility}/watch', [BookingController::class, 'watch'])->middleware('throttle:20,1')->name('facilities.watch');
+        Route::post('/watches/{watch}/delete', [BookingController::class, 'unwatch'])->name('bookings.unwatch');
         Route::get('/bookings', [BookingController::class, 'mine'])->name('bookings.mine');
         Route::get('/bookings/{booking}', [BookingController::class, 'pass'])->name('bookings.pass');
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
@@ -118,6 +125,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/facilities', [FacilityAdminController::class, 'store'])->name('facilities.store');
         Route::get('/facilities/{facility}/edit', [FacilityAdminController::class, 'edit'])->name('facilities.edit');
         Route::put('/facilities/{facility}', [FacilityAdminController::class, 'update'])->name('facilities.update');
+        Route::post('/facilities/{facility}/closures', [FacilityAdminController::class, 'storeClosure'])->name('facilities.closures.store');
+        Route::post('/facilities/{facility}/closures/{closure}/delete', [FacilityAdminController::class, 'destroyClosure'])->name('facilities.closures.destroy');
         Route::get('/faults', [FaultController::class, 'index'])->name('faults.index');
         Route::post('/faults/{fault}/start', [FaultController::class, 'startRepair'])->name('faults.start');
         Route::post('/faults/{fault}/close', [FaultController::class, 'closeFacility'])->name('faults.close');
@@ -169,6 +178,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/equipment/{equipment}/items', [InventoryController::class, 'addItems'])->name('equipment.items.store');
         Route::put('/equipment/items/{item}', [InventoryController::class, 'updateItem'])->name('equipment.items.update');
         Route::post('/equipment/{equipment}/restock', [InventoryController::class, 'restock'])->name('equipment.restock');
+        Route::post('/equipment/{equipment}/image', [InventoryController::class, 'typeImage'])->name('equipment.types.image');
         Route::get('/counter', [CounterController::class, 'index'])->name('loans.counter');
         Route::post('/counter/{loan}/collect', [CounterController::class, 'collect'])->name('loans.collect');
         Route::post('/counter/lines/{line}/return', [CounterController::class, 'receive'])->name('loans.receive');

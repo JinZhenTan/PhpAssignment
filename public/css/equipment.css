@@ -1,0 +1,365 @@
+/* Campus Hub: TAR UMT Penang Branch. Module 7: Equipment Inventory and Status, Module 8: Equipment Loan and Return.
+ * Author: Ng Wei Hong (Member D)
+ */
+
+.notice-list{
+	list-style:none;
+	margin:0;
+	padding:0;
+}
+
+.notice{
+	display:flex;
+	align-items:flex-start;
+	gap:12px;
+	padding:12px 4px;
+	border-bottom:1px solid #EEF0F3;
+}
+
+.notice:last-child{
+	border-bottom:0;
+}
+
+.notice-dot{
+	width:8px;
+	height:8px;
+	border-radius:50%;
+	margin-top:6px;
+	background:transparent;
+	flex-shrink:0;
+}
+
+.notice.is-unread .notice-dot.tone-info{
+	background:#2563EB;
+}
+
+.notice.is-unread .notice-dot.tone-good{
+	background:#067647;
+}
+
+.notice.is-unread .notice-dot.tone-bad{
+	background:#B42318;
+}
+
+.notice-body{
+	flex:1;
+	display:flex;
+	flex-direction:column;
+	gap:2px;
+	color:#0F172A;
+	min-width:0;
+}
+
+.notice-body:hover{
+	text-decoration:none;
+}
+
+.notice-body:hover b{
+	text-decoration:underline;
+}
+
+.notice-body b{
+	font-weight:400;
+}
+
+.notice.is-unread .notice-body b{
+	font-weight:600;
+}
+
+.notice-body span{
+	color:#64748B;
+	font-size:13px;
+}
+
+.notice time{
+	font-size:12px;
+	white-space:nowrap;
+}
+
+.bar{
+	height:8px;
+	background:#E4E7EC;
+	border-radius:4px;
+	overflow:hidden;
+	min-width:80px;
+}
+
+.bar span{
+	display:block;
+	height:100%;
+	background:#2563EB;
+}
+
+/* Search results */
+.search-list{
+	list-style:none;
+	margin:0;
+	padding:0;
+}
+
+.search-list li{
+	display:flex;
+	align-items:center;
+	gap:12px;
+	padding:10px 16px;
+	border-bottom:1px solid #E4E7EC;
+}
+
+.search-list li:last-child{
+	border-bottom:0;
+}
+
+.search-list a{
+	flex:1;
+	display:flex;
+	flex-direction:column;
+	gap:2px;
+	color:#0F172A;
+	min-width:0;
+}
+
+.search-list a:hover{
+	text-decoration:none;
+}
+
+.search-list a:hover b{
+	text-decoration:underline;
+	color:#2563EB;
+}
+
+.search-list b{
+	font-weight:600;
+}
+
+.search-list .muted{
+	font-size:13px;
+}
+
+/* Borrow equipment: item rows with stock and quantity */
+.item-row{
+	display:flex;
+	flex-wrap:wrap;
+	gap:10px 16px;
+	align-items:center;
+	padding:14px 20px;
+	border-bottom:1px solid #E4E7EC;
+}
+
+.item-row:last-child{
+	border-bottom:0;
+}
+
+.item-row.is-off{
+	background:#F9FAFB;
+}
+
+.item-name{
+	flex:1 1 220px;
+	min-width:0;
+	display:flex;
+	flex-direction:column;
+}
+
+.item-stock{
+	min-width:110px;
+	font-weight:600;
+	color:#067647;
+}
+
+.item-stock.is-low{
+	color:#B54708;
+}
+
+.item-stock.is-none{
+	color:#B42318;
+}
+
+.item-qty{
+	width:96px;
+	flex:none;
+}
+
+.item-lock{
+	padding:8px 12px;
+	border-radius:10px;
+	background:#F2F4F7;
+	color:#64748B;
+	font-weight:600;
+	min-width:96px;
+	text-align:center;
+}
+
+.side-sticky{
+	position:sticky;
+	top:84px;
+}
+
+/* My loans: one card per current loan */
+.loan-card{
+	overflow:hidden;
+}
+
+.loan-card.is-bad{
+	border:2px solid #B42318;
+}
+
+.loan-head{
+	display:flex;
+	flex-wrap:wrap;
+	gap:12px 24px;
+	align-items:center;
+	padding:18px 20px;
+	border-bottom:1px solid #E4E7EC;
+}
+
+.loan-head h2{
+	margin:0;
+	font-size:18px;
+	font-weight:700;
+}
+
+.loan-card.is-bad .loan-head{
+	background:#FEF3F2;
+	border-bottom-color:#FECDCA;
+	color:#912018;
+}
+
+.loan-card.is-bad .loan-head h2{
+	color:#912018;
+}
+
+.loan-card.is-wait .loan-head{
+	background:#FFFAEB;
+	border-bottom-color:#FEDF89;
+}
+
+.loan-where{
+	display:inline-flex;
+	gap:8px;
+	align-items:center;
+	font-weight:600;
+}
+
+.loan-foot{
+	display:flex;
+	flex-wrap:wrap;
+	gap:10px;
+	align-items:center;
+	justify-content:space-between;
+	padding:14px 20px;
+	border-top:1px solid #E4E7EC;
+	color:#334155;
+}
+
+.loan-card.is-bad .loan-foot{
+	border-top-color:#FECDCA;
+}
+
+.badge-solid-bad{
+	background:#B42318;
+	color:#FFFFFF;
+	border-color:#B42318;
+	font-weight:700;
+}
+
+.text-bad{
+	color:#B42318;
+	font-weight:600;
+}
+
+.empty-card{
+	display:flex;
+	flex-direction:column;
+	align-items:center;
+	gap:8px;
+	padding:36px 24px;
+	text-align:center;
+	background:var(--surface);
+	border:1px dashed var(--line-strong);
+	border-radius:12px;
+	color:#2563EB;
+	box-shadow:none;
+}
+
+.empty-card h2{
+	margin:0;
+	font-size:16px;
+	font-weight:600;
+}
+
+.empty-card p{
+	margin:0 0 8px;
+	max-width:420px;
+	color:#334155;
+}
+
+.fs-20{
+	font-size:20px !important;
+}
+
+.items-end{
+	align-items:flex-end !important;
+}
+
+.lh-relaxed{
+	line-height:1.5 !important;
+}
+
+.maxw-220{
+	max-width:220px !important;
+}
+
+.mb-16{
+	margin-bottom:16px !important;
+}
+
+.minw-190{
+	min-width:190px !important;
+}
+
+.minw-900{
+	min-width:900px !important;
+}
+
+.minw-980{
+	min-width:980px !important;
+}
+
+.p-12-16{
+	padding:12px 16px !important;
+}
+
+.p-3-0{
+	padding:3px 0 !important;
+}
+
+.w-110{
+	width:110px !important;
+}
+
+.w-120{
+	width:120px !important;
+}
+
+.w-60{
+	width:60px !important;
+}
+
+.w-90{
+	width:90px !important;
+}
+
+.row-menu-list .is-bad{
+	color:var(--bad);
+}
+
+.row-menu-list .is-bad:hover{
+	background:var(--bad-bg);
+}
+
+@media (max-width:767px){
+	.loan-head,.loan-foot,.item-row{
+		padding-left:16px;
+		padding-right:16px;
+	}
+}

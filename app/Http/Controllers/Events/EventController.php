@@ -18,6 +18,7 @@ use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -46,10 +47,19 @@ class EventController extends Controller
                 ->whereIn('status', ['approved'])->orderBy('start_datetime')->get(),
             'past'       => $query->where('status', 'completed')->whereHas('registrations', fn ($q) => $q->where('student_id', $me))->latest('start_datetime')->get(),
         };
+        $open = $request->query('places') === 'open';
+        $sort = ListSort::from($request, ['date' => ['Date', 'date'], 'title' => ['Name', 'text'], 'places' => ['Places left', 'number'], 'merit' => ['Merit', 'number']],
+            'date', $tab === 'past' ? 'desc' : 'asc');
+        $events = $sort->collection($events->when($open, fn ($c) => $c->filter(fn ($e) => $e->taken < $e->quota)), [
+            'date'   => fn ($e) => $e->start_datetime->timestamp,
+            'title'  => fn ($e) => $e->title,
+            'places' => fn ($e) => $e->quota - $e->taken,
+            'merit'  => fn ($e) => $e->merit_points,
+        ]);
         $mine = Registration::where('student_id', $me)->whereIn('event_id', $events->pluck('id'))->get()->keyBy('event_id');
         $registeredCount = Registration::where('student_id', $me)->whereIn('status', ['registered', 'waitlisted'])->whereHas('event', fn ($q) => $q->where('status', 'approved'))->count();
 
-        return view('events.index', compact('tab', 'events', 'mine', 'registeredCount', 'category', 'search') + ['categories' => self::CATEGORIES]);
+        return view('events.index', compact('tab', 'events', 'mine', 'registeredCount', 'category', 'search', 'sort', 'open') + ['categories' => self::CATEGORIES]);
     }
 
     public function show(Request $request, Event $event): View
@@ -113,8 +123,22 @@ class EventController extends Controller
         $records = MeritRecord::with('attendance.registration.event.club')->where('student_id', $request->user()->id)->latest('awarded_at')->get();
         $semesterStart = now()->month >= 7 ? now()->startOfYear()->addMonths(6) : now()->startOfYear();
 
+        // Totals always count every record; the table below can be filtered and sorted.
+        $sort = ListSort::from($request, ['date' => ['Date', 'date'], 'event' => ['Event', 'text'], 'club' => ['Club', 'text'], 'points' => ['Points', 'number']], 'date', 'desc');
+        $category = array_key_exists((string) $request->query('category'), self::CATEGORIES) ? $request->query('category') : null;
+        $shown = $sort->collection($records->when($category, fn ($c) => $c->filter(fn ($r) => $r->attendance->registration->event->category === $category)), [
+            'date'   => fn ($r) => $r->awarded_at->timestamp,
+            'event'  => fn ($r) => $r->attendance->registration->event->title,
+            'club'   => fn ($r) => $r->attendance->registration->event->club->name,
+            'points' => fn ($r) => $r->points,
+        ]);
+
         return view('events.merit', [
             'records' => $records,
+            'shown' => $shown,
+            'sort' => $sort,
+            'category' => $category,
+            'categories' => self::CATEGORIES,
             'total' => $records->sum('points'),
             'semester' => $records->where('awarded_at', '>=', $semesterStart)->sum('points'),
             'bonus' => $records->sum(fn ($r) => max(0, $r->points - $r->attendance->registration->event->merit_points)),

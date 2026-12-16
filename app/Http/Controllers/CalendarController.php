@@ -2,7 +2,7 @@
 
 /*
  * Calendar: month, week and list views of everything dated that the user can see,
- * a facility filter, and an .ics export for phone or Outlook calendars.
+ * and a facility filter.
  * Author: Tan Jin Zhen (Member B).
  */
 
@@ -15,7 +15,6 @@ use App\Services\LoanService;
 use App\Support\CalendarFeed;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class CalendarController extends Controller
@@ -71,40 +70,6 @@ class CalendarController extends Controller
             'facilities' => $facilityId !== null || in_array('booking', $feed->kinds(), true)
                 ? Facility::where('status', '!=', 'inactive')->orderBy('location')->orderBy('name')->get(['id', 'name', 'location'])
                 : collect(),
-        ]);
-    }
-
-    /** The user's next 60 days as an iCalendar file. */
-    public function export(Request $request): Response
-    {
-        $entries = CalendarFeed::for($request->user())->between(today(), today()->addDays(60));
-        $esc = fn (string $s) => str_replace(["\\", ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', '', '\n'], $s);
-        $utc = fn (Carbon $c) => $c->copy()->utc()->format('Ymd\THis\Z');
-        $lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TAR UMT Penang//Campus Hub//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Campus Hub'];
-
-        foreach ($entries as $i => $e) {
-            $lines[] = 'BEGIN:VEVENT';
-            $lines[] = 'UID:'.md5($e['kind'].$e['start'].$e['title'].$i).'@campus-hub';
-            $lines[] = 'DTSTAMP:'.$utc(now());
-            if ($e['allDay']) {
-                $lines[] = 'DTSTART;VALUE=DATE:'.$e['start']->format('Ymd');
-                $lines[] = 'DTEND;VALUE=DATE:'.$e['start']->copy()->addDay()->format('Ymd');
-            } else {
-                $lines[] = 'DTSTART:'.$utc($e['start']);
-                $lines[] = 'DTEND:'.$utc($e['end'] ?? $e['start']->copy()->addMinutes(30));
-            }
-            $lines[] = 'SUMMARY:'.$esc($e['title']);
-            $lines[] = 'DESCRIPTION:'.$esc(CalendarFeed::KINDS[$e['kind']][0].'. '.$e['sub']);
-            if ($e['href']) {
-                $lines[] = 'URL:'.$e['href'];
-            }
-            $lines[] = 'END:VEVENT';
-        }
-        $lines[] = 'END:VCALENDAR';
-
-        return response(implode("\r\n", $lines)."\r\n", 200, [
-            'Content-Type'        => 'text/calendar; charset=utf-8',
-            'Content-Disposition' => 'attachment; filename="campus-hub.ics"',
         ]);
     }
 }

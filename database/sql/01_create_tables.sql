@@ -1,4 +1,4 @@
--- Campus Hub, TAR UMT Penang Branch: create the database, its 17 application tables and the
+-- Campus Hub, TAR UMT Penang Branch: create the database, its 21 application tables and the
 -- tables Laravel itself needs (sessions, cache, jobs, password resets, notifications, migrations).
 -- Generated from the Laravel migrations. Works on MariaDB 10.4+ and MySQL 8.
 -- Author: Ng Shao Kang (Member A), Tan Jin Zhen (Member B), Tang Jun Ping (Member C), Ng Wei Hong (Member D)
@@ -24,6 +24,7 @@ CREATE TABLE `users` (
   `remember_token` varchar(100) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `users_email_unique` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -86,6 +87,7 @@ CREATE TABLE `clubs` (
   `status` enum('pending','approved','rejected','inactive') NOT NULL DEFAULT 'pending',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `clubs_name_unique` (`name`),
   KEY `clubs_advisor_id_foreign` (`advisor_id`),
@@ -110,6 +112,24 @@ CREATE TABLE `club_memberships` (
   CONSTRAINT `club_memberships_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `students` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `club_announcements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `club_id` bigint(20) unsigned NOT NULL,
+  `author_id` bigint(20) unsigned DEFAULT NULL,
+  `title` varchar(120) NOT NULL,
+  `body` text NOT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `club_announcements_author_id_foreign` (`author_id`),
+  KEY `club_announcements_club_id_created_at_index` (`club_id`,`created_at`),
+  CONSTRAINT `club_announcements_author_id_foreign` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `club_announcements_club_id_foreign` FOREIGN KEY (`club_id`) REFERENCES `clubs` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Module 3, Facility Management and Fault Reporting, and Module 4, Facility Booking: Tan Jin Zhen (Member B)
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -129,6 +149,7 @@ CREATE TABLE `facilities` (
   `status` enum('available','under_maintenance','inactive') NOT NULL DEFAULT 'available',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `facilities_location_name_unique` (`location`,`name`),
   KEY `facilities_parent_id_foreign` (`parent_id`),
@@ -176,6 +197,9 @@ CREATE TABLE `fault_reports` (
   `resolved_at` datetime DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
+  `repair_note` text DEFAULT NULL,
+  `repair_image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `fault_reports_facility_id_foreign` (`facility_id`),
   KEY `fault_reports_reported_by_foreign` (`reported_by`),
@@ -183,6 +207,61 @@ CREATE TABLE `fault_reports` (
   CONSTRAINT `fault_reports_assigned_to_foreign` FOREIGN KEY (`assigned_to`) REFERENCES `staff` (`user_id`) ON DELETE SET NULL,
   CONSTRAINT `fault_reports_facility_id_foreign` FOREIGN KEY (`facility_id`) REFERENCES `facilities` (`id`),
   CONSTRAINT `fault_reports_reported_by_foreign` FOREIGN KEY (`reported_by`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+-- Member B additions: planned maintenance closures, students waiting for a slot, "Me too" on fault reports
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `facility_closures` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `facility_id` bigint(20) unsigned NOT NULL,
+  `starts_at` datetime NOT NULL,
+  `ends_at` datetime NOT NULL,
+  `reason` varchar(200) NOT NULL,
+  `created_by` bigint(20) unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `facility_closures_created_by_foreign` (`created_by`),
+  KEY `facility_closures_facility_id_starts_at_index` (`facility_id`,`starts_at`),
+  CONSTRAINT `facility_closures_created_by_foreign` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `facility_closures_facility_id_foreign` FOREIGN KEY (`facility_id`) REFERENCES `facilities` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `slot_watches` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `facility_id` bigint(20) unsigned NOT NULL,
+  `student_id` bigint(20) unsigned NOT NULL,
+  `start_datetime` datetime NOT NULL,
+  `end_datetime` datetime NOT NULL,
+  `notified_at` datetime DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slot_watches_facility_id_student_id_start_datetime_unique` (`facility_id`,`student_id`,`start_datetime`),
+  KEY `slot_watches_student_id_foreign` (`student_id`),
+  CONSTRAINT `slot_watches_facility_id_foreign` FOREIGN KEY (`facility_id`) REFERENCES `facilities` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `slot_watches_student_id_foreign` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `fault_report_supporters` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `fault_report_id` bigint(20) unsigned NOT NULL,
+  `user_id` bigint(20) unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `fault_report_supporters_fault_report_id_user_id_unique` (`fault_report_id`,`user_id`),
+  KEY `fault_report_supporters_user_id_foreign` (`user_id`),
+  CONSTRAINT `fault_report_supporters_fault_report_id_foreign` FOREIGN KEY (`fault_report_id`) REFERENCES `fault_reports` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fault_report_supporters_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -206,6 +285,7 @@ CREATE TABLE `events` (
   `venue_booking_id` bigint(20) unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `events_club_id_foreign` (`club_id`),
   KEY `events_approved_by_foreign` (`approved_by`),
@@ -280,6 +360,7 @@ CREATE TABLE `equipment` (
   `max_per_loan` tinyint(3) unsigned NOT NULL DEFAULT 2,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `equipment_name_unique` (`name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -294,6 +375,7 @@ CREATE TABLE `equipment_items` (
   `condition_note` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `image_path` varchar(120) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `equipment_items_item_code_unique` (`item_code`),
   KEY `equipment_items_equipment_id_foreign` (`equipment_id`),

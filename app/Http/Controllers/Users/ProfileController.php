@@ -11,14 +11,15 @@
 namespace App\Http\Controllers\Users;
 
 use App\Http\Controllers\Controller;
+use App\Models\LoginSession;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use App\Support\Images;
 
 class ProfileController extends Controller
 {
@@ -43,6 +44,7 @@ class ProfileController extends Controller
             'phone'            => ['nullable', 'regex:/^[0-9+\-\s]{9,20}$/'],
             'current_password' => ['nullable', 'required_with:password', 'current_password'],
             'password'         => ['nullable', 'confirmed', Password::min(8)->letters()->numbers()],
+            'image'            => Images::rule(),
         ], ['phone.regex' => 'Use digits, spaces or dashes, e.g. 012-345 6789.']);
 
         $user->phone = $data['phone'] ?? null;
@@ -52,9 +54,10 @@ class ProfileController extends Controller
             $user->setRememberToken(Str::random(60)); // "remember me" on other devices stops working
         }
         $user->save();
+        Images::apply($request, $user, 'profiles');
         if ($changed) {
             // A changed password signs the account out everywhere else, in case someone else knew the old one.
-            DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $request->session()->getId())->delete();
+            LoginSession::where('user_id', $user->id)->whereKeyNot($request->session()->getId())->delete();
             $request->session()->regenerate();
         }
 

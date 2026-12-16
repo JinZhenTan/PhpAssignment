@@ -12,6 +12,8 @@ namespace App\Http\Controllers\Facilities;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Facility;
+use App\Models\FacilityClosure;
+use Carbon\Carbon;
 use App\Patterns\State\InvalidBookingTransition;
 use App\Services\BookingService;
 use App\Services\EventService;
@@ -19,10 +21,12 @@ use App\Support\CampusSettings;
 use App\Support\Notify;
 use App\Support\ServiceClient;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use App\Support\Images;
 
 class FacilityAdminController extends Controller
 {
@@ -30,11 +34,22 @@ class FacilityAdminController extends Controller
 
     public function index(Request $request): View
     {
+        $sort = ListSort::from($request, ['name' => ['Facility', 'text'], 'type' => ['Type', 'text'], 'venue' => ['Venue', 'number'], 'status' => ['Status', 'text']], 'venue');
+        $facilities = Facility::with('parent')
+            ->when($request->filled('venue'), fn ($q) => $q->where('location', $request->venue))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type));
+        $sort->apply($facilities, [
+            'name'   => 'name',
+            'type'   => 'type',
+            'venue'  => fn ($q, $dir) => $q->orderByRaw("CAST(location AS UNSIGNED) {$dir}")->orderBy('parent_id'),
+            'status' => 'status',
+        ])->orderBy('name');
+
         return view('facilities.index', [
-            'facilities' => Facility::with('parent')
-                ->when($request->filled('venue'), fn ($q) => $q->where('location', $request->venue))
-                ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
-                ->orderBy('location')->orderBy('parent_id')->orderBy('name')->get(),
+            'sort' => $sort,
+            'types' => Facility::distinct()->orderBy('type')->pluck('type')->mapWithKeys(fn ($t) => [$t => CampusSettings::get("facility_types.{$t}", ucfirst(str_replace('_', ' ', $t)))])->all(),
+            'facilities' => $facilities->get(),
             'venues' => CampusSettings::get('venues'),
         ]);
     }
@@ -56,7 +71,44 @@ class FacilityAdminController extends Controller
             'types' => CampusSettings::get('facility_types'),
             'venues' => CampusSettings::get('venues'),
             'parents' => Facility::whereNull('parent_id')->whereKeyNot($facility->id)->orderBy('name')->get(),
+            // Planned maintenance still to come or running now; past ones drop off.
+            'closures' => $facility->exists ? $facility->closures()->where('ends_at', '>', now())->orderBy('starts_at')->get() : collect(),
         ]);
+    }
+
+    /** Plans a maintenance window: the facility cannot be booked inside it and opens again by itself after it. */
+    public function storeClosure(Request $request, Facility $facility): RedirectResponse
+    {
+        $data = $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'end_date'   => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            'end_time'   => ['required', 'date_format:H:i'],
+            'reason'     => ['required', 'string', 'min:5', 'max:200'],
+        ], ['reason.min' => 'Say what work is planned (at least 5 characters).']);
+        $start = Carbon::parse($data['start_date'].' '.$data['start_time']);
+        $end = Carbon::parse($data['end_date'].' '.$data['end_time']);
+        if ($end->lte($start)) {
+            return back()->withInput()->withErrors(['closure' => 'The closure must end after it starts.']);
+        }
+        if ($end->gt(now()->addDays(90))) {
+            return back()->withInput()->withErrors(['closure' => 'Plan closures up to 90 days ahead.']);
+        }
+        if (FacilityClosure::overlapping([$facility->id], $start, $end)->exists()) {
+            return back()->withInput()->withErrors(['closure' => 'This overlaps a closure already planned. Change that one instead.']);
+        }
+        [$closure, $cancelled] = $this->bookings->scheduleClosure($facility, $start, $end, $data['reason'], $request->user()->id);
+
+        return back()->with('status', "Closure planned for {$closure->window()}. {$cancelled} ".\Illuminate\Support\Str::plural('booking', $cancelled).' inside it cancelled; the students were told and it does not count as a no-show.');
+    }
+
+    /** Calls off a planned closure; the hours become bookable again. Bookings already cancelled stay cancelled. */
+    public function destroyClosure(Facility $facility, FacilityClosure $closure): RedirectResponse
+    {
+        abort_unless($closure->facility_id === $facility->id, 404);
+        $closure->delete();
+
+        return back()->with('status', 'Closure removed. Those hours can be booked again.');
     }
 
     private function rules(?Facility $facility = null): array
@@ -95,10 +147,12 @@ class FacilityAdminController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate($this->rules());
+        $request->validate(['image' => Images::rule()]);
         if ($problem = $this->parentProblem($data)) {
             return back()->withInput()->withErrors(['parent_id' => $problem]);
         }
         $facility = Facility::create($data);
+        Images::apply($request, $facility, 'facilities');
 
         return redirect()->route('facilities.index')->with('status', $facility->name.' added. It is on the campus map now.');
     }
@@ -106,9 +160,11 @@ class FacilityAdminController extends Controller
     public function update(Request $request, Facility $facility): RedirectResponse
     {
         $data = $request->validate($this->rules($facility));
+        $request->validate(['image' => Images::rule()]);
         if ($problem = $this->parentProblem($data, $facility)) {
             return back()->withInput()->withErrors(['parent_id' => $problem]);
         }
+        Images::apply($request, $facility, 'facilities');
         $closing = $facility->status === 'available' && $data['status'] !== 'available';
         $cancelled = DB::transaction(function () use ($facility, $data, $closing) {
             $facility->update($data);
@@ -124,17 +180,23 @@ class FacilityAdminController extends Controller
     {
         app(\App\Services\EventService::class)->completeFinished(); // drops requests for events that were never decided
         $tab = in_array($request->query('tab'), ['confirmed', 'rejected'], true) ? $request->query('tab') : 'pending';
-        $requests = Booking::with('facility')->where('booking_type', 'club')->where('status', $tab)
-            ->when($tab === 'pending', fn ($q) => $q->orderBy('start_datetime'), fn ($q) => $q->latest('start_datetime'))->paginate(15)->withQueryString();
+        $sort = ListSort::from($request, ['date' => ['Venue and time', 'date'], 'venue' => ['Venue', 'text'], 'asked' => ['Asked on', 'date']],
+            'date', $tab === 'pending' ? 'asc' : 'desc');
+        $requests = $sort->apply(Booking::with('facility')->where('booking_type', 'club')->where('status', $tab), [
+            'date'  => 'start_datetime',
+            'venue' => fn ($q, $dir) => $q->orderBy(Facility::select('name')->whereColumn('facilities.id', 'bookings.facility_id'), $dir),
+            'asked' => 'created_at',
+        ])->paginate(15)->withQueryString();
 
         foreach ($requests as $r) {
             $res = $r->event_id ? ServiceClient::get("events/{$r->event_id}") : null;
             $r->eventInfo = $res && ServiceClient::ok($res) ? $res : null;
             $r->clashList = $this->bookings->clashes($r->facility, $r->start_datetime, $r->end_datetime, $r->id);
+            $r->closureList = $this->bookings->closures($r->facility, $r->start_datetime, $r->end_datetime);
         }
 
         return view('facilities.venue-requests', [
-            'tab' => $tab, 'requests' => $requests,
+            'tab' => $tab, 'requests' => $requests, 'sort' => $sort,
             'pendingCount' => Booking::where('booking_type', 'club')->where('status', 'pending')->count(),
         ]);
     }
@@ -160,6 +222,9 @@ class FacilityAdminController extends Controller
                     }
 
                     return 0;
+                }
+                if ($closure = $this->bookings->closures($booking->facility, $booking->start_datetime, $booking->end_datetime)->first()) {
+                    throw new InvalidBookingTransition('The venue is closed for maintenance '.$closure->window().': '.$closure->reason.'.');
                 }
                 $clashes = $this->bookings->clashes($booking->facility, $booking->start_datetime, $booking->end_datetime, $booking->id);
                 if ($clashes->contains(fn ($b) => $b->booking_type === 'club' && $b->status !== 'pending')) {

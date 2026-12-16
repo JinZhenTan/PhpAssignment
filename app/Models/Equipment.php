@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Equipment extends Model
 {
+    use \App\Models\Concerns\HasImage;
+
     protected $table = 'equipment';
 
     protected $fillable = ['name', 'category', 'is_tracked', 'stock_quantity', 'max_per_loan'];

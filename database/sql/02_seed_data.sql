@@ -443,6 +443,9 @@ INSERT INTO `club_memberships` (`id`, `club_id`, `student_id`, `position`, `stat
 INSERT INTO `club_memberships` (`id`, `club_id`, `student_id`, `position`, `status`, `joined_at`, `created_at`, `updated_at`) VALUES (231,15,79,'member','approved','2026-10-23 12:00:00','2026-12-15 15:08:54','2026-12-15 15:08:54');
 INSERT INTO `club_memberships` (`id`, `club_id`, `student_id`, `position`, `status`, `joined_at`, `created_at`, `updated_at`) VALUES (232,15,59,'member','pending',NULL,'2026-12-12 05:00:00','2026-12-12 05:00:00');
 INSERT INTO `club_memberships` (`id`, `club_id`, `student_id`, `position`, `status`, `joined_at`, `created_at`, `updated_at`) VALUES (233,15,86,'member','rejected',NULL,'2026-09-03 03:00:00','2026-09-03 03:00:00');
+INSERT INTO `club_announcements` (`id`, `club_id`, `author_id`, `title`, `body`, `image_path`, `created_at`, `updated_at`) VALUES (1,1,9,'Training moves to Friday this week','The Dewan courts are booked for an exam briefing on Wednesday, so training moves to Friday 6 pm, same courts.\nBring your own shuttlecocks if you have them.',NULL,'2026-12-13 10:30:00','2026-12-13 10:30:00');
+INSERT INTO `club_announcements` (`id`, `club_id`, `author_id`, `title`, `body`, `image_path`, `created_at`, `updated_at`) VALUES (2,1,9,'Inter-varsity friendly squad','We are picking eight players for the friendly in January. Come to Friday training if you want a place.',NULL,'2026-12-07 10:30:00','2026-12-07 10:30:00');
+INSERT INTO `club_announcements` (`id`, `club_id`, `author_id`, `title`, `body`, `image_path`, `created_at`, `updated_at`) VALUES (3,2,8,'Hackathon teams open','Form teams of up to four for the Hackathon Briefing. Tell any committee member your team name before the event.',NULL,'2026-12-12 10:30:00','2026-12-12 10:30:00');
 INSERT INTO `facilities` (`id`, `name`, `type`, `location`, `parent_id`, `capacity`, `bookable_by`, `open_time`, `close_time`, `max_hours_per_booking`, `advance_days`, `status`, `created_at`, `updated_at`) VALUES (1,'Whole hall','hall','6',NULL,400,'club','08:00:00','23:00:00',4,30,'available','2025-02-03 01:00:00','2025-02-03 01:00:00');
 INSERT INTO `facilities` (`id`, `name`, `type`, `location`, `parent_id`, `capacity`, `bookable_by`, `open_time`, `close_time`, `max_hours_per_booking`, `advance_days`, `status`, `created_at`, `updated_at`) VALUES (2,'Badminton Court Left','badminton_court','6',1,8,'student','08:00:00','23:00:00',2,7,'available','2025-02-03 01:00:00','2025-02-03 01:00:00');
 INSERT INTO `facilities` (`id`, `name`, `type`, `location`, `parent_id`, `capacity`, `bookable_by`, `open_time`, `close_time`, `max_hours_per_booking`, `advance_days`, `status`, `created_at`, `updated_at`) VALUES (3,'Badminton Court Middle','badminton_court','6',1,8,'student','08:00:00','23:00:00',2,7,'under_maintenance','2025-02-03 01:00:00','2026-12-15 15:08:38');
@@ -2620,5 +2623,12 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (6,'2026_12_14_0000
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (7,'2026_12_14_000004_create_member_d_tables',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (8,'2026_12_14_000005_link_events_and_bookings',1);
 INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (9,'2026_12_16_000001_create_notifications_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (10,'2026_12_16_000002_add_member_a_images',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (11,'2026_12_16_000003_add_member_b_images',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (12,'2026_12_16_000004_add_member_c_images',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (13,'2026_12_16_000005_add_member_d_images',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (14,'2026_12_17_000001_create_club_announcements_table',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (15,'2026_12_17_000002_add_equipment_item_images',1);
+INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES (16,'2026_12_17_000003_add_member_b_closures_watches_and_repairs',1);
 
 SET FOREIGN_KEY_CHECKS = 1;

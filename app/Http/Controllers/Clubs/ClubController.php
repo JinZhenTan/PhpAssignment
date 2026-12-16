@@ -11,6 +11,7 @@ namespace App\Http\Controllers\Clubs;
 
 use App\Http\Controllers\Controller;
 use App\Models\Club;
+use App\Models\ClubAnnouncement;
 use App\Models\ClubMembership;
 use App\Models\Event;
 use App\Models\Staff;
@@ -18,9 +19,11 @@ use App\Models\Student;
 use App\Models\User;
 use App\Support\CampusSettings;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use App\Support\Images;
 
 class ClubController extends Controller
 {
@@ -36,13 +39,28 @@ class ClubController extends Controller
             ->where('status', 'approved')
             ->whereDoesntHave('memberships', fn ($q) => $q->where('student_id', $me)->whereIn('status', ['approved', 'pending']))
             ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', \App\Support\Like::contains((string) $request->string('q'))))
-            ->orderBy('name')->get();
+            ->get();
+        $sort = ListSort::from($request, ['name' => ['Club', 'text'], 'members' => ['Members', 'number'], 'advisor' => ['Advisor', 'text']], 'name');
+        $clubs = $sort->collection($clubs, [
+            'name'    => fn ($c) => $c->name,
+            'members' => fn ($c) => $c->members_count,
+            'advisor' => fn ($c) => $c->advisor?->user->name ?? '',
+        ]);
 
         $rejected = ClubMembership::where('student_id', $me)->where('status', 'rejected')->pluck('updated_at', 'club_id');
         $application = ClubMembership::with('club')->where('student_id', $me)->where('position', 'president')
             ->whereHas('club', fn ($q) => $q->whereIn('status', ['pending', 'rejected']))->latest()->first();
 
-        return view('clubs.mine', compact('memberships', 'clubs', 'rejected', 'application'));
+        // Each club's next approved event, for the membership cards.
+        $nextEvents = Event::where('status', 'approved')->where('start_datetime', '>', now())
+            ->whereIn('club_id', $memberships->where('status', 'approved')->pluck('club_id'))
+            ->orderBy('start_datetime')->get()->unique('club_id')->keyBy('club_id');
+
+        // The newest announcements from the clubs the student belongs to.
+        $news = ClubAnnouncement::with('club')->whereIn('club_id', $memberships->where('status', 'approved')->pluck('club_id'))
+            ->latest()->take(5)->get();
+
+        return view('clubs.mine', compact('memberships', 'clubs', 'rejected', 'application', 'nextEvents', 'sort', 'news'));
     }
 
     /** A club's own page: what it does, who runs it, and its events. Anyone signed in can look. */
@@ -64,6 +82,8 @@ class ClubController extends Controller
             'past'       => Event::where('club_id', $club->id)->where('status', 'completed')->withCount(['registrations as attended' => fn ($q) => $q->whereHas('attendance')])
                 ->latest('start_datetime')->take(5)->get(),
             'membership' => $membership,
+            // Announcements are for the club's own people: members, its advisor and Student Affairs.
+            'announcements' => $club->canReadAnnouncements($me) ? $club->announcements()->with('author')->latest()->take(10)->get() : null,
             'askAgainOn' => $membership?->status === 'rejected' && $membership->updated_at->gt(now()->subDays($retry)) ? $membership->updated_at->copy()->addDays($retry) : null,
         ]);
     }
@@ -125,6 +145,7 @@ class ClubController extends Controller
             'description' => ['required', 'string', 'max:1000'],
             'advisor_id'  => ['required', 'exists:staff,user_id'],
             'members'     => ['required', 'string'],
+            'image'       => Images::rule(),
         ], ['name.unique' => 'A club with this name already exists.']);
 
         $me = $request->user();
@@ -145,13 +166,16 @@ class ClubController extends Controller
             return back()->withInput()->withErrors(['name' => 'You already have a club application waiting for Student Affairs.']);
         }
 
-        DB::transaction(function () use ($data, $me, $students) {
+        $club = DB::transaction(function () use ($data, $me, $students) {
             $club = Club::create(['name' => $data['name'], 'description' => $data['description'], 'advisor_id' => $data['advisor_id'], 'status' => 'pending']);
             ClubMembership::create(['club_id' => $club->id, 'student_id' => $me->id, 'position' => 'president', 'status' => 'pending']);
             foreach ($students as $s) {
                 ClubMembership::create(['club_id' => $club->id, 'student_id' => $s->user_id, 'position' => 'member', 'status' => 'pending']);
             }
+
+            return $club;
         });
+        Images::apply($request, $club, 'clubs');
 
         return redirect()->route('clubs.mine')->with('status', 'Application sent to Student Affairs. You become president if it is approved.');
     }

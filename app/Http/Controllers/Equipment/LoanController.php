@@ -15,6 +15,7 @@ use App\Models\EquipmentLoan;
 use App\Patterns\Strategy\LoanPolicy;
 use App\Services\LoanService;
 use App\Support\CampusSettings;
+use App\Support\ListSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -26,11 +27,22 @@ class LoanController extends Controller
     public function create(Request $request): View
     {
         $me = $request->user();
-        $equipment = Equipment::orderBy('category')->orderBy('name')->get()
-            ->each(fn ($e) => $e->availableNow = LoanPolicy::for($e)->available($e));
+        $all = Equipment::orderBy('category')->orderBy('name')->get();
+        $categories = $all->pluck('category')->unique()->mapWithKeys(fn ($c) => [$c => CampusSettings::get("equipment_categories.{$c}", $c)])->all();
+        $category = array_key_exists((string) $request->query('category'), $categories) ? $request->query('category') : null;
+        $search = trim((string) $request->query('q', ''));
+        $inStock = $request->query('stock') === 'yes';
+        $equipment = $all->when($category, fn ($c) => $c->where('category', $category))
+            ->when($search !== '', fn ($c) => $c->filter(fn ($e) => str_contains(mb_strtolower($e->name), mb_strtolower($search))))
+            ->each(fn ($e) => $e->availableNow = LoanPolicy::for($e)->available($e))
+            ->when($inStock, fn ($c) => $c->filter(fn ($e) => $e->availableNow > 0));
 
         return view('equipment.borrow', [
-            'equipment' => $equipment->groupBy(fn ($e) => CampusSettings::get("equipment_categories.{$e->category}", $e->category)),
+            'categories' => $categories,
+            'category' => $category,
+            'search' => $search,
+            'inStock' => $inStock,
+            'equipment' => $equipment->groupBy(fn ($e) => $categories[$e->category]),
             'bookings' => Booking::with('facility')->where('student_id', $me->id)->where('status', 'confirmed')->where('end_datetime', '>', now())
                 ->whereDate('start_datetime', today())->orderBy('start_datetime')->get(),
             'inUse' => $this->loans->trackedInUse($me->id),
@@ -61,11 +73,17 @@ class LoanController extends Controller
         $me = $request->user()->id;
         $history = $request->query('tab') === 'history';
 
+        $sort = ListSort::from($request, ['due' => ['Due back', 'date'], 'loan' => ['Loan', 'number'], 'status' => ['Status', 'text']],
+            'due', $history ? 'desc' : 'asc');
+        $status = in_array($request->query('status'), ['returned', 'cancelled'], true) ? $request->query('status') : null;
+        $loans = EquipmentLoan::with('lines.equipment', 'lines.item', 'booking.facility')->where('student_id', $me)
+            ->when($history, fn ($q) => $q->whereIn('status', $status ? [$status] : ['returned', 'cancelled']), fn ($q) => $q->whereIn('status', ['requested', 'collected', 'overdue']));
+
         return view('equipment.my-loans', [
             'history' => $history,
-            'loans' => EquipmentLoan::with('lines.equipment', 'lines.item', 'booking.facility')->where('student_id', $me)
-                ->when($history, fn ($q) => $q->whereIn('status', ['returned', 'cancelled']), fn ($q) => $q->whereIn('status', ['requested', 'collected', 'overdue']))
-                ->latest('requested_at')->paginate(15)->withQueryString(),
+            'sort' => $sort,
+            'status' => $status,
+            'loans' => $sort->apply($loans, ['due' => 'due_at', 'loan' => 'id', 'status' => 'status'])->paginate(15)->withQueryString(),
             'currentCount' => EquipmentLoan::where('student_id', $me)->whereIn('status', ['requested', 'collected', 'overdue'])->count(),
             'incidents' => $this->loans->incidents($me),
             'block' => $this->loans->borrowingBlock($request->user()),

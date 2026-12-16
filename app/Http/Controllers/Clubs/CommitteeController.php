@@ -15,6 +15,8 @@ use App\Models\ClubMembership;
 use App\Support\CampusSettings;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,17 +38,23 @@ class CommitteeController extends Controller
     public function members(Request $request): View
     {
         $mine = $this->mine($request);
+        $sort = ListSort::from($request, ['name' => ['Name', 'text'], 'position' => ['Position', 'text'], 'joined' => ['Joined', 'date'], 'merit' => ['Merit', 'number']], 'position');
         $members = ClubMembership::with('student.user')->select('club_memberships.*')
             ->selectSub(fn ($q) => $q->from('merit_records')->selectRaw('COALESCE(SUM(points), 0)')->whereColumn('merit_records.student_id', 'club_memberships.student_id'), 'merit')
             ->where('club_id', $mine->club_id)->where('status', 'approved')
             ->when(in_array($request->position, ['committee', 'member'], true), fn ($q) => $request->position === 'member'
                 ? $q->where('position', 'member') : $q->where('position', '!=', 'member'))
             ->when($request->filled('q'), fn ($q) => $q->whereHas('student.user', fn ($u) => $u->where('name', 'like', \App\Support\Like::contains((string) $request->string('q')))))
-            ->orderByRaw("FIELD(position, 'president', 'secretary', 'treasurer', 'member')")->orderBy('joined_at')
+            ->tap(fn ($q) => $sort->apply($q, [
+                'name'     => fn ($q, $dir) => $q->orderBy(User::select('name')->whereColumn('users.id', 'club_memberships.student_id'), $dir),
+                'position' => fn ($q, $dir) => $q->orderByRaw("FIELD(position, 'president', 'secretary', 'treasurer', 'member') {$dir}"),
+                'joined'   => 'joined_at',
+                'merit'    => 'merit',
+            ]))->orderBy('joined_at')
             ->paginate(15)->withQueryString();
 
         return view('committee.members', [
-            'mine' => $mine, 'club' => $mine->club->load('advisor.user'), 'members' => $members,
+            'mine' => $mine, 'club' => $mine->club->load('advisor.user'), 'members' => $members, 'sort' => $sort,
             'pendingCount' => ClubMembership::where('club_id', $mine->club_id)->where('status', 'pending')->count(),
             'canRemove' => in_array($mine->position, ['president', 'secretary'], true),
         ]);
@@ -58,7 +66,9 @@ class CommitteeController extends Controller
 
         return view('committee.requests', [
             'mine' => $mine, 'club' => $mine->club,
-            'requests' => ClubMembership::with('student.user')->where('club_id', $mine->club_id)->where('status', 'pending')->oldest()->get(),
+            'requests' => ClubMembership::with('student.user')->where('club_id', $mine->club_id)->where('status', 'pending')
+                ->orderBy('created_at', $request->query('sort') === 'date-desc' ? 'desc' : 'asc')->get(),
+            'newest' => $request->query('sort') === 'date-desc',
             'canDecide' => in_array($mine->position, ['president', 'secretary'], true),
             'retry' => CampusSettings::rule('join_retry_days'),
         ]);

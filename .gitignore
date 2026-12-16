@@ -22,3 +22,6 @@ yarn-error.log
 /.vscode
 /.zed
 /nbproject/private/
+
+# Pictures people upload (event posters, photos)
+/public/uploads

@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Facility extends Model
 {
+    use \App\Models\Concerns\HasImage;
+
     protected $table = 'facilities';
 
     protected $fillable = ['name', 'type', 'location', 'parent_id', 'capacity', 'bookable_by', 'open_time', 'close_time', 'max_hours_per_booking', 'advance_days', 'status'];
@@ -36,6 +38,17 @@ class Facility extends Model
     public function faultReports(): HasMany
     {
         return $this->hasMany(FaultReport::class, 'facility_id');
+    }
+
+    public function closures(): HasMany
+    {
+        return $this->hasMany(FacilityClosure::class, 'facility_id');
+    }
+
+    /** The planned maintenance window running now on this facility or its hall, if any. */
+    public function currentClosure(): ?FacilityClosure
+    {
+        return FacilityClosure::overlapping(array_filter([$this->id, $this->parent_id]), now(), now()->addSecond())->orderBy('ends_at', 'desc')->first();
     }
 
     /** Venue name from the official Penang map list, e.g. "Dewan Tan Sri Loh Boon Siew". */

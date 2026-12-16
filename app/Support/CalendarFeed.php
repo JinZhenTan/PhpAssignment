@@ -24,13 +24,13 @@ class CalendarFeed
 {
     /** Kind key => [legend label, colour]. */
     public const KINDS = [
-        'booking' => ['Facility bookings', '#154C9E'],
-        'ticket'  => ['My events', '#6639BA'],
-        'event'   => ['Campus events', '#116329'],
-        'club'    => ['Club proposals', '#9A6700'],
-        'loan'    => ['Equipment due back', '#0E7490'],
-        'ban'     => ['Bans ending', '#A40E26'],
-        'fault'   => ['Fault reports', '#57606A'],
+        'booking' => ['Facility bookings', '#1D4ED8'],
+        'ticket'  => ['My events', '#6D28D9'],
+        'event'   => ['Campus events', '#15803D'],
+        'club'    => ['Club proposals', '#B45309'],
+        'loan'    => ['Equipment due back', '#B91C1C'],
+        'ban'     => ['Bans ending', '#7F1D1D'],
+        'fault'   => ['Fault reports', '#475569'],
     ];
 
     public function __construct(private User $user) {}

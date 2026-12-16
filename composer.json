@@ -3,7 +3,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "TAR UMT Campus Event, Club and Facility Management System (BMIT3173 assignment).",
-    "keywords": ["laravel", "framework"],
+    "keywords": [
+        "laravel",
+        "framework"
+    ],
     "license": "MIT",
     "authors": [
         {
@@ -42,7 +45,10 @@
             "App\\": "app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
-        }
+        },
+        "files": [
+            "app/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {

@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Restriction;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use App\Support\ListSort;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
@@ -22,7 +23,13 @@ class RestrictionController extends Controller
     public function index(Request $request): View
     {
         $ended = $request->query('tab') === 'ended';
-        $query = Restriction::with('user.student')->latest('start_date');
+        $sort = ListSort::from($request, ['start' => ['From', 'date'], 'end' => ['Until', 'date'], 'student' => ['Student', 'text']], 'start', 'desc');
+        $type = in_array($request->query('type'), ['booking_ban', 'borrowing_ban'], true) ? $request->query('type') : null;
+        $query = $sort->apply(Restriction::with('user.student')->when($type, fn ($q) => $q->where('type', $type)), [
+            'start'   => 'start_date',
+            'end'     => 'end_date',
+            'student' => fn ($q, $dir) => $q->orderBy(User::select('name')->whereColumn('users.id', 'restrictions.user_id'), $dir),
+        ]);
         $ended
             ? $query->where(fn ($q) => $q->where('status', 'lifted')->orWhere('end_date', '<', now()->toDateString()))
             : $query->current();
@@ -30,6 +37,8 @@ class RestrictionController extends Controller
         return view('users.restrictions', [
             'restrictions' => $query->paginate(15)->withQueryString(),
             'ended'        => $ended,
+            'sort'         => $sort,
+            'type'         => $type,
             'activeCount'  => Restriction::current()->count(),
             'students'     => User::where('role', 'student')->where('status', 'active')->orderBy('name')->get(['id', 'name']),
         ]);

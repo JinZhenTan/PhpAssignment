@@ -19,11 +19,14 @@ class NotificationController extends Controller
     public function index(Request $request): View
     {
         $unreadOnly = $request->query('tab') === 'unread';
-        $list = ($unreadOnly ? $request->user()->unreadNotifications() : $request->user()->notifications())->paginate(20)->withQueryString();
+        $oldest = $request->query('sort') === 'date-asc';
+        $list = ($unreadOnly ? $request->user()->unreadNotifications() : $request->user()->notifications())
+            ->reorder('created_at', $oldest ? 'asc' : 'desc')->paginate(20)->withQueryString();
 
         return view('notifications.index', [
             'list'       => $list,
             'unreadOnly' => $unreadOnly,
+            'oldest'     => $oldest,
             'unread'     => $request->user()->unreadNotifications()->count(),
         ]);
     }
