@@ -42,9 +42,10 @@ Every source file names its author in its header comment.
 
 6. Create the database and its data. Choose ONE way:
 
-   a) SQL scripts (phpMyAdmin): open the Import tab and import, in this order,
-          database/sql/01_create_tables.sql   (creates the campus_hub database and all 30 tables)
-          database/sql/02_seed_data.sql       (fills the tables with the demo data)
+   a) SQL script (phpMyAdmin): create an empty database named campus_hub
+      (collation utf8mb4_unicode_ci), open it, then on the Import tab import
+          campus_hub.sql   (sent with this project: creates all 30 tables and fills them
+                            with the demo data)
 
    b) Laravel: create an empty database named campus_hub (collation utf8mb4_unicode_ci), then run
           php artisan migrate:fresh --seed
@@ -120,5 +121,4 @@ The tests use their own database, so the demo data in campus_hub is never change
   routes                 web.php (pages), api.php (web services)
   database/migrations    tables, one file per member
   database/seeders       demo data
-  database/sql           SQL scripts for creating and filling the database
   tests                  PHPUnit tests
