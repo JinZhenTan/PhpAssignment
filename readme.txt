@@ -26,8 +26,7 @@ HOW TO RUN
 LOGIN
 =====
 
-Password for every account: see DEMO_PASSWORD in
-database/seeders/DatabaseSeeder.php
+Password for every account:  Campus#2026
 
   Admin             rachel.ooi@tarc.edu.my
   Facility staff    siti.nurhaliza@tarc.edu.my
