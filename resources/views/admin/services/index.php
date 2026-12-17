@@ -92,7 +92,7 @@
 		</table>
 	</div>
 	<div class="panel-foot">
-		<span class="muted">createRestriction and createBooking change data, so the live check does not call them. The IFA documents are in docs/ifa.</span>
+		<span class="muted">createRestriction and createBooking change data, so the live check does not call them.</span>
 		<span></span>
 	</div>
 </section>
