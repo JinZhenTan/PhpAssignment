@@ -4,6 +4,7 @@
     Booking pass with the QR code for check-in.
 */ ?>
 <?php $pageTitle = 'Booking pass'; ?>
+<?php $pageInlineErrors = 'booking'; ?>
 <?php ob_start(); ?>
 <div class="page-head">
 	<div>

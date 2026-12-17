@@ -41,7 +41,7 @@ class ServiceClient
             $http = Http::withHeaders(['X-API-KEY' => (string) CampusSettings::get('api_key'), 'Accept' => 'application/json'])
                 ->timeout(10);
             $response = $method === 'GET' ? $http->get($url, $payload) : $http->post($url, $payload);
-            $json = $response->json() ?? ['status' => 'E', 'message' => 'Invalid response from service'];
+            $json = $response->json() ?? ['status' => 'E', 'message' => "No JSON from $url (HTTP {$response->status()}). Check APP_URL in .env matches the project folder."];
         } catch (Throwable $e) {
             $json = ['status' => 'E', 'message' => 'Service unavailable: '.$e->getMessage(), 'timeStamp' => now()->format('Y-m-d H:i:s')];
         }

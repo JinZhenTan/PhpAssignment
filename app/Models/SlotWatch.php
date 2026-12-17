@@ -27,4 +27,10 @@ class SlotWatch extends Model
     {
         return $this->belongsTo(Facility::class, 'facility_id');
     }
+
+    /** The student waiting for the slot. */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'student_id');
+    }
 }

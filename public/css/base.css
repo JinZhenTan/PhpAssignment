@@ -432,6 +432,11 @@ textarea.inp{
 	overflow-y:auto;
 }
 
+/* A long menu scrolls; its links never squash together */
+.sidenav>*{
+	flex-shrink:0;
+}
+
 .nav-group{
 	margin:18px 10px 4px;
 	font-size:12px;

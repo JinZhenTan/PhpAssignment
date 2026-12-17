@@ -72,5 +72,6 @@ return [
     ],
 
     'api_key' => env('API_KEY'),
-    'service_base_url' => env('SERVICE_BASE_URL', 'http://localhost/CampusHub/public'),
+    // Our own services run in this same app, so by default they follow APP_URL.
+    'service_base_url' => env('SERVICE_BASE_URL', env('APP_URL', 'http://localhost/CampusHub/public')),
 ];

@@ -29,6 +29,12 @@ class FacilityClosure extends Model
         return $this->belongsTo(Facility::class, 'facility_id');
     }
 
+    /** The staff member who planned it. */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
     /** Closures that overlap the time on these facilities. */
     public function scopeOverlapping(Builder $q, array $facilityIds, $start, $end): Builder
     {

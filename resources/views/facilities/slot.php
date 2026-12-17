@@ -4,6 +4,7 @@
     Pick a day and time slot to book a facility.
 */ ?>
 <?php $pageTitle = 'Book '.$facility->name; ?>
+<?php $pageInlineErrors = 'booking'; ?>
 <?php ob_start(); ?>
 <div class="page-head">
 	<div>

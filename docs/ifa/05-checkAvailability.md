@@ -10,7 +10,7 @@ Provider: Tan Jin Zhen (Member B), Module 4: Facility Booking
 | Function Description | Checks whether a facility is open and free for a time range. Linked facilities count: a booking of the whole hall blocks its courts and the other way round. |
 | Source Module | Module 4: Facility Booking |
 | Target Module | Module 5: Event Proposal and Approval (Member C) |
-| URL | `GET http://localhost/CampusHub/public/api/v1/facilities/{facilityId}/availability` |
+| URL | `GET http://localhost/PhpAssignment/public/api/v1/facilities/{facilityId}/availability` |
 | Function Name | checkAvailability |
 
 ## Web Services Request Parameter (provide)
@@ -32,9 +32,10 @@ Provider: Tan Jin Zhen (Member B), Module 4: Facility Booking
 | timeStamp | String | Mandatory | Time when the response was generated | YYYY-MM-DD HH:MM:SS |
 | requestID | String | Mandatory | The requestID from the request, echoed back | Same as the request |
 | message | String | Optional | Why the request failed. Only present when status is F or E | Plain text |
-| available | Boolean | Mandatory (S only) | true when the facility (and its hall) is open and nothing clashes | true / false |
+| available | Boolean | Mandatory (S only) | true when the facility (and its hall) is open, nothing clashes and no maintenance is planned | true / false |
 | facilityStatus | String | Mandatory (S only) | Status of the facility | available, under_maintenance or inactive |
 | clashes | Array | Mandatory (S only) | Bookings that overlap the range | Each: start, end (YYYY-MM-DD HH:MM:SS), facility, bookingType (personal or club) |
+| maintenance | Array | Mandatory (S only) | Planned maintenance closures that overlap the range; available is false when there is one | Each: start, end (YYYY-MM-DD HH:MM:SS), reason |
 
 ## When it says no
 
@@ -47,7 +48,7 @@ Provider: Tan Jin Zhen (Member B), Module 4: Facility Booking
 Request:
 
 ```http
-GET http://localhost/CampusHub/public/api/v1/facilities/2/availability?requestID=d4eb7418-af4b-4782-858e-c95d2d19d906&timeStamp=2026-12-15+22%3A30%3A00&startDateTime=2026-12-16+18%3A00%3A00&endDateTime=2026-12-16+20%3A00%3A00
+GET http://localhost/PhpAssignment/public/api/v1/facilities/2/availability?requestID=d4eb7418-af4b-4782-858e-c95d2d19d906&timeStamp=2026-12-15+22%3A30%3A00&startDateTime=2026-12-16+18%3A00%3A00&endDateTime=2026-12-16+20%3A00%3A00
 X-API-KEY: <API_KEY from .env>
 Accept: application/json
 ```
@@ -61,7 +62,8 @@ Response:
   "requestID": "d4eb7418-af4b-4782-858e-c95d2d19d906",
   "available": true,
   "facilityStatus": "available",
-  "clashes": []
+  "clashes": [],
+  "maintenance": []
 }
 ```
 

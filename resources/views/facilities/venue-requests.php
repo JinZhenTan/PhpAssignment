@@ -4,6 +4,7 @@
     Facility staff approve or reject venues requested for events.
 */ ?>
 <?php $pageTitle = 'Venue requests'; ?>
+<?php $pageInlineErrors = 'booking'; ?>
 <?php ob_start(); ?>
 <div class="page-head">
 	<div>

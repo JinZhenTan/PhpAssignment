@@ -4,6 +4,7 @@
     Facility staff scan booking passes to check students in.
 */ ?>
 <?php $pageTitle = 'Check-in scanner'; ?>
+<?php $pageInlineErrors = 'booking'; ?>
 <?php ob_start(); ?>
 <div class="page-head">
 	<div>

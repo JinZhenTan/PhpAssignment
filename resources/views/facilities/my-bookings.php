@@ -4,6 +4,7 @@
     A student's bookings.
 */ ?>
 <?php $pageTitle = 'My bookings'; ?>
+<?php $pageInlineErrors = 'booking'; ?>
 <?php ob_start(); ?>
 <?php
     $rules = \App\Support\CampusSettings::class;
