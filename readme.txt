@@ -19,11 +19,7 @@ HOW TO RUN
    - Create a new database named:  campus_hub
    - Open it, go to Import, and import the file:  campus_hub.sql
 
-4. Open a terminal in the CampusHub folder and run:
-       copy .env.example .env
-       php artisan key:generate
-
-5. Open in the browser:
+4. Open in the browser:
        http://localhost/CampusHub/public/
 
 
